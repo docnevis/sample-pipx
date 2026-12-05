@@ -2,9 +2,9 @@
   "version": 1,
   "sources": {
     "github.com/docnevis/sample-pipx": {
-      "commit": "83fb3ab783449a3d622182097591bcedca5e819c",
+      "commit": "a9a4dbb272d988d71499b1d7276bf1b42d40e36d",
       "facts_sha256": "2f80f1e734a63161014ac82f5f6311d3544ba7e476f13a7c7a723920eacc5352",
-      "synced_at": "2026-12-05T10:21:45+00:00"
+      "synced_at": "2026-12-05T13:06:19+00:00"
     }
   }
 }
