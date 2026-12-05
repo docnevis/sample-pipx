@@ -1,0 +1,24 @@
+/.*_cache
+/build
+/dist
+/src/pipx/version.py
+/noxfile.py
+/.nox
+/.tox
+*.py[co]
+__pycache__
+/site
+/.coverage*
+/.pipx_tests
+/testdata/tests_packages/*.txt
+/pipx.pyz
+*.egg-info
+build
+*.whl
+/pipx.1
+/docs/_draft_changelog.md
+/.vscode/
+/uv.lock
+
+# DocNevis cache of AI answers (the rest of .docnevis/ is committed)
+.docnevis/cache/

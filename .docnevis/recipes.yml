@@ -1,0 +1,123 @@
+# DocNevis recipes: search rules written by AI and accepted only after they
+# reproduced the AI's verified facts exactly.
+# Re-learn with `docnevis recipes learn`.
+version: 1
+recipes:
+- fact_type: cli_command
+  glob: src/pipx/main.py
+  pattern: subparsers\.add_parser\(\s*"(?P<name>[\w-]+)"(?P<parent>),\s*(?:formatter_class=\w+,\s*)?help=(?:\(?"(?P<description>[^"\n]*)"\)?,|\(\s*\n)
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 36
+    date: '2026-12-03'
+- fact_type: cli_command
+  glob: src/pipx/main.py
+  pattern: subcommands\.add_parser\((?<=subparsers\.add_parser\(\s*"(?P<parent>[\w-]+)"(?:(?!\ndef )[\s\S])*?subcommands\.add_parser\()\s*"(?P<name>[\w-]+)",\s*help=\(?"(?P<description>[^"\n]*)"\)?,
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 36
+    date: '2026-12-03'
+- fact_type: cli_flag
+  glob: src/pipx/main.py
+  pattern: \.add_argument\(\s*(?:"-[A-Za-z]",\s*)?"(?P<name>--[a-z][a-z0-9-]*)"(?![^)]*(?i:deprecated|suppress))
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 49
+    date: '2026-12-03'
+- fact_type: env_var
+  glob: src/pipx/commands/environment.py
+  pattern: ^[ \t]+"(?P<name>PIPX_[A-Z0-9][A-Z0-9_]*)",[ \t]*$
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 26
+    date: '2026-12-03'
+- fact_type: env_var
+  glob: src/pipx/**/*.py
+  pattern: (?:get_expanded_environ|get_environment_value|os\.environ\.get|os\.getenv)\(\s*"(?P<name>PIPX_[A-Z0-9][A-Z0-9_]*)"
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 26
+    date: '2026-12-03'
+- fact_type: env_var
+  glob: src/pipx/**/*.py
+  pattern: \benvironment\["(?P<name>PIPX_[A-Z0-9][A-Z0-9_]*)"\]\s*=
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 26
+    date: '2026-12-03'
+- fact_type: env_var
+  glob: src/pipx/**/*.py
+  pattern: '^[A-Z][A-Z0-9_]*: Final\[str\] = "(?P<name>PIPX_[A-Z0-9][A-Z0-9_]*)"'
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 26
+    date: '2026-12-03'
+- fact_type: env_var
+  glob: src/pipx/**/*.py
+  pattern: (?:\bfor \w+ in \(|\G,\s*)"(?P<name>[A-Z][A-Z0-9]*_[A-Z0-9_]*)"
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 26
+    date: '2026-12-03'
+- fact_type: exit_code
+  glob: src/pipx/constants.py
+  pattern: ^(?P<name>[A-Z][A-Z0-9_]*)\s*:\s*Final\[ExitCode\]\s*=\s*ExitCode\((?P<value>-?\d+)\)
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 9
+    date: '2026-12-03'
+- fact_type: metadata_field
+  glob: src/pipx/pipx_metadata_file.py
+  pattern: '(?:(?<=^class _Raw(?!Spec|Metadata)\w*\(TypedDict, total=False\):\n)|\G)    (?P<name>\w+): [^\n]*\n'
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 33
+    date: '2026-12-03'
+- fact_type: metadata_field
+  glob: src/pipx/pipx_metadata_file.py
+  pattern: '(?:(?<=^class _RawMetadata\(TypedDict(?:, total=False)?\):\n)|\G)    (?P<name>\w+): [^\n]*\n'
+  exclude:
+    name: pinned
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 33
+    date: '2026-12-03'
+- fact_type: manifest_key
+  glob: src/pipx/commands/manifest.py
+  pattern: \b(?:data|pipx_data)\.get\("(?P<name>[^"]+)"(?!\), dict\))
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 11
+    date: '2026-12-03'
+- fact_type: json_envelope_field
+  glob: src/pipx/result.py
+  pattern: ^[ \t]+"(?P<name>[A-Za-z_][A-Za-z0-9_]*)":[ \t]
+  exclude: {}
+  written_by: claude-opus-5-5
+  verified:
+    commit: cc13335b2c53d5dd6a0f3877bc18aa7e3450b090
+    facts: 6
+    date: '2026-12-03'

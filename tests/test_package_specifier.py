@@ -1,0 +1,804 @@
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from pipx.package_specifier import (
+    add_extras,
+    extract_index_options,
+    fix_package_name,
+    get_extras,
+    package_spec_satisfied,
+    parse_specifier_for_install,
+    parse_specifier_for_metadata,
+    parse_specifier_for_upgrade,
+    replace_index_options,
+    source_without_extras,
+    static_project_name,
+    valid_pypi_name,
+    wheel_project_name,
+)
+from pipx.util import PipxError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+_TEST_DATA_PATH: Final[str] = "./testdata/test_package_specifier"
+_ROOT: Final[Path] = Path(__file__).parents[1]
+
+
+@pytest.mark.parametrize(
+    ("pip_args", "expected"),
+    [
+        pytest.param(
+            ["--no-cache-dir", "--index-url", "https://index.example/simple", "--pre"],
+            ["--index-url", "https://index.example/simple"],
+            id="separate-value",
+        ),
+        pytest.param(
+            ["-ihttps://index.example/simple", "-f", "https://files.example", "--no-index"],
+            ["-ihttps://index.example/simple", "-f", "https://files.example", "--no-index"],
+            id="short-options",
+        ),
+        pytest.param(
+            ["--extra-index-url=https://extra.example/simple", "--trusted-host", "extra.example"],
+            ["--extra-index-url=https://extra.example/simple", "--trusted-host", "extra.example"],
+            id="attached-value",
+        ),
+        pytest.param(
+            [
+                "--default-index",
+                "https://index.example/simple",
+                "--index=https://extra.example/simple",
+                "--allow-insecure-host",
+                "extra.example",
+                "--index-strategy",
+                "unsafe-best-match",
+                "--keyring-provider",
+                "subprocess",
+                "--compile-bytecode",
+            ],
+            [
+                "--default-index",
+                "https://index.example/simple",
+                "--index=https://extra.example/simple",
+                "--allow-insecure-host",
+                "extra.example",
+                "--index-strategy",
+                "unsafe-best-match",
+                "--keyring-provider",
+                "subprocess",
+            ],
+            id="uv-spellings",
+        ),
+    ],
+)
+def test_extract_index_options(pip_args: list[str], expected: list[str]) -> None:
+    assert extract_index_options(pip_args) == expected
+
+
+@pytest.mark.parametrize(
+    "option",
+    [
+        "-f",
+        "-i",
+        "--allow-insecure-host",
+        "--default-index",
+        "--extra-index-url",
+        "--find-links",
+        "--index",
+        "--index-strategy",
+        "--index-url",
+        "--keyring-provider",
+        "--trusted-host",
+    ],
+)
+def test_extract_index_options_missing_value(option: str) -> None:
+    with pytest.raises(PipxError, match=re.escape(f"Missing value for {option!r} in --pip-args.")):
+        extract_index_options(["--no-cache-dir", option])
+
+
+@pytest.mark.parametrize(
+    ("package_spec", "expected"),
+    [
+        pytest.param("Black[d]==22.8.0", "black==22.8.0", id="requirement"),
+        pytest.param(
+            "black[d] @ https://files.example/black.whl", "black @ https://files.example/black.whl", id="pep508"
+        ),
+        pytest.param("https://files.example/black.whl", "https://files.example/black.whl", id="url"),
+    ],
+)
+def test_source_without_extras(package_spec: str, expected: str) -> None:
+    assert source_without_extras(package_spec) == expected
+
+
+def test_source_without_extras_local_path(tmp_path: Path) -> None:
+    assert source_without_extras(f"{tmp_path}[d]") == str(tmp_path.resolve())
+
+
+@pytest.mark.parametrize(
+    ("package_or_url", "expected"),
+    [
+        pytest.param("black[jupyter]==22.8.0", "black[d,jupyter]==22.8.0", id="requirement"),
+        pytest.param("https://files.example/black.whl", "black[d] @ https://files.example/black.whl", id="url"),
+        pytest.param("black[D]==22.8.0", "black[D]==22.8.0", id="extra-spelling"),
+    ],
+)
+def test_add_extras(package_or_url: str, expected: str) -> None:
+    assert add_extras(package_or_url, "black", {"d"}) == expected
+
+
+def test_add_extras_local_path(tmp_path: Path) -> None:
+    assert add_extras(f"{tmp_path}[jupyter]", "black", {"d"}) == f"{tmp_path.resolve()}[d,jupyter]"
+
+
+@pytest.mark.parametrize(
+    ("pip_args", "index_args", "expected"),
+    [
+        pytest.param(
+            ["--no-cache-dir", "--index-url", "https://old.example/simple", "--pre"],
+            ["--find-links", "/wheels"],
+            ["--no-cache-dir", "--pre", "--find-links", "/wheels"],
+            id="pip-spellings",
+        ),
+        pytest.param(
+            [
+                "--default-index",
+                "https://old.example/simple",
+                "--index=https://extra.example/simple",
+                "--compile-bytecode",
+            ],
+            ["--default-index", "https://new.example/simple"],
+            ["--compile-bytecode", "--default-index", "https://new.example/simple"],
+            id="uv-spellings",
+        ),
+    ],
+)
+def test_replace_index_options(pip_args: list[str], index_args: list[str], expected: list[str]) -> None:
+    assert replace_index_options(pip_args, index_args) == expected
+
+
+@pytest.mark.parametrize(
+    ("package_spec_in", "package_name_out"),
+    [
+        pytest.param("Black", "black", id="name"),
+        pytest.param("https://github.com/ambv/black/archive/18.9b0.zip", None, id="url"),
+        pytest.param("black @ https://github.com/ambv/black/archive/18.9b0.zip", None, id="pep508-url"),
+        pytest.param("black-18.9b0-py36-none-any.whl", None, id="whl"),
+        pytest.param("black-18.9b0.tar.gz", None, id="tar-gz"),
+        pytest.param("black-18.9b0.zip", None, id="zip"),
+        pytest.param("black-18.9b0.tar", None, id="tar"),
+        pytest.param("black-18.9b0.tgz", None, id="tgz"),
+        pytest.param("black-18.9b0.tar.bz2", None, id="tar-bz2"),
+        pytest.param("black-18.9b0.tbz", None, id="tbz"),
+        pytest.param("black-18.9b0.tar.xz", None, id="tar-xz"),
+        pytest.param("black-18.9b0.txz", None, id="txz"),
+        pytest.param("black-18.9b0.tlz", None, id="tlz"),
+        pytest.param("black-18.9b0.tar.lz", None, id="tar-lz"),
+        pytest.param("black-18.9b0.tar.lzma", None, id="tar-lzma"),
+        pytest.param("black-18.9b0.TAR.GZ", None, id="uppercase-tar-gz"),
+    ],
+)
+def test_valid_pypi_name(package_spec_in: str, package_name_out: str | None) -> None:
+    assert valid_pypi_name(package_spec_in) == package_name_out
+
+
+@pytest.mark.parametrize(
+    "name", [pytest.param("pkg-1.0.tar.xz", id="lowercase"), pytest.param("Pkg-1.0.TAR.XZ", id="uppercase")]
+)
+def test_parse_specifier_for_install_bare_archive(name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (archive := tmp_path / name).touch()
+    monkeypatch.chdir(tmp_path)
+    assert parse_specifier_for_install(name, []) == (str(archive.resolve()), [])
+
+
+def test_parse_specifier_for_install_missing_bare_archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(PipxError, match=r"pkg-1\.0\.tar\.xz does not exist"):
+        parse_specifier_for_install("pkg-1.0.tar.xz", [])
+
+
+@pytest.mark.parametrize(
+    ("package_spec", "installed_spec", "expected"),
+    [
+        pytest.param("black>=22,<23", "black==22.8.0", True, id="within-range"),
+        pytest.param("black<22", "black==22.8.0", False, id="outside-range"),
+        pytest.param("Black", "black==22.8.0", True, id="name-case"),
+        pytest.param("black[colorama]", "black==22.8.0", False, id="extra-missing"),
+        pytest.param("black[colorama]", "black[colorama]==22.8.0", True, id="extra-installed"),
+        pytest.param("black[Jupyter_Extra]", "black[jupyter-extra]==22.8.0", True, id="extra-spelling"),
+        pytest.param("black @ https://example.com/black.whl", "black==22.8.0", False, id="pep508-url"),
+        pytest.param("https://example.com/black.whl", "black==22.8.0", False, id="url"),
+    ],
+)
+def test_package_spec_satisfied(package_spec: str, installed_spec: str, expected: bool) -> None:
+    assert package_spec_satisfied(package_spec, "black", "22.8.0", installed_spec) is expected
+
+
+@pytest.mark.parametrize(
+    ("package_spec_in", "package_name", "package_spec_out"),
+    [
+        pytest.param(
+            "https://github.com/ambv/black/archive/18.9b0.zip",
+            "black",
+            "https://github.com/ambv/black/archive/18.9b0.zip",
+            id="url",
+        ),
+        pytest.param(
+            "nox@https://github.com/ambv/black/archive/18.9b0.zip",
+            "black",
+            "black @ https://github.com/ambv/black/archive/18.9b0.zip",
+            id="pep508-url-renamed",
+        ),
+        pytest.param(
+            "nox[extra]@https://github.com/ambv/black/archive/18.9b0.zip",
+            "black",
+            "black[extra] @ https://github.com/ambv/black/archive/18.9b0.zip",
+            id="pep508-url-extra-renamed",
+        ),
+        pytest.param("black-18.9b0.tar.xz", "black", "black-18.9b0.tar.xz", id="archive"),
+        pytest.param("Black-18.9b0.TAR.XZ", "black", "Black-18.9b0.TAR.XZ", id="uppercase-archive"),
+    ],
+)
+def test_fix_package_name(package_spec_in: str, package_name: str, package_spec_out: str) -> None:
+    assert fix_package_name(package_spec_in, package_name) == package_spec_out
+
+
+@pytest.fixture
+def bare_archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    (archive := tmp_path / "repeatme-0.1-py3-none-any.whl").touch()
+    monkeypatch.chdir(tmp_path)
+    return archive
+
+
+@pytest.mark.parametrize(
+    "extras",
+    [
+        pytest.param("", id="none"),
+        pytest.param("[cow]", id="single"),
+        pytest.param("[tools,cow]", id="unsorted"),
+        pytest.param(" [tools, cow]", id="spaced"),
+    ],
+)
+def test_parse_specifier_bare_archive_matches_explicit_path(bare_archive: Path, extras: str) -> None:
+    assert parse_specifier_for_metadata(f"{bare_archive.name}{extras}") == parse_specifier_for_metadata(
+        f"./{bare_archive.name}{extras.lstrip()}"
+    )
+
+
+def test_parse_specifier_bare_archive_extras_before_trailing_space(bare_archive: Path) -> None:
+    assert parse_specifier_for_metadata(f"{bare_archive.name}[cow] ") == f"{bare_archive}[cow]"
+
+
+def test_get_extras_bare_archive(bare_archive: Path) -> None:
+    assert get_extras(f"{bare_archive.name}[tools,cow]") == {"cow", "tools"}
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [
+        pytest.param("==0.1", id="specifier"),
+        pytest.param("; python_version > '3'", id="marker"),
+        pytest.param(" @ https://example.com/repeatme-0.1-py3-none-any.whl", id="url"),
+    ],
+)
+def test_parse_specifier_bare_archive_rejects_non_extras(bare_archive: Path, suffix: str) -> None:
+    with pytest.raises(PipxError, match=r"^Only extras can follow the local archive"):
+        parse_specifier_for_metadata(f"{bare_archive.name}[cow]{suffix}")
+
+
+@pytest.mark.parametrize(
+    ("package_spec", "expected"),
+    [
+        pytest.param("pipx", "pipx", id="name"),
+        pytest.param("PiPx_stylized.name", "pipx-stylized-name", id="normalized-name"),
+        pytest.param("pipx==0.15.0", "pipx==0.15.0", id="pinned"),
+        pytest.param("pipx>=0.15.0", "pipx>=0.15.0", id="lower-bound"),
+        pytest.param("pipx<=0.15.0", "pipx<=0.15.0", id="upper-bound"),
+        pytest.param('pipx;python_version>="3.6"', "pipx", id="marker"),
+        pytest.param('pipx==0.15.0;python_version>="3.6"', "pipx==0.15.0", id="pinned-marker"),
+        pytest.param("pipx[extra1]", "pipx[extra1]", id="extra"),
+        pytest.param("pipx[extra1, extra2]", "pipx[extra1,extra2]", id="extras"),
+        pytest.param("src/pipx", str((_ROOT / "src" / "pipx").resolve()), id="local-path"),
+        pytest.param(
+            "git+https://github.com/cs01/nox.git@5ea70723e9e6",
+            "git+https://github.com/cs01/nox.git@5ea70723e9e6",
+            id="vcs-url",
+        ),
+        pytest.param(
+            "nox@git+https://github.com/cs01/nox.git@5ea70723e9e6",
+            "nox @ git+https://github.com/cs01/nox.git@5ea70723e9e6",
+            id="pep508-vcs-url",
+        ),
+        pytest.param(
+            "https://github.com/ambv/black/archive/18.9b0.zip",
+            "https://github.com/ambv/black/archive/18.9b0.zip",
+            id="url",
+        ),
+        pytest.param(
+            "black@https://github.com/ambv/black/archive/18.9b0.zip",
+            "black @ https://github.com/ambv/black/archive/18.9b0.zip",
+            id="pep508-url",
+        ),
+        pytest.param(
+            "black @ https://github.com/ambv/black/archive/18.9b0.zip",
+            "black @ https://github.com/ambv/black/archive/18.9b0.zip",
+            id="pep508-url-spaced",
+        ),
+        pytest.param(
+            "black[extra] @ https://github.com/ambv/black/archive/18.9b0.zip",
+            "black[extra] @ https://github.com/ambv/black/archive/18.9b0.zip",
+            id="pep508-url-extra",
+        ),
+        pytest.param(
+            'my-project[cli] @ git+ssh://git@bitbucket.org/my-company/myproject.git ; python_version<"3.8"',
+            "my-project[cli] @ git+ssh://git@bitbucket.org/my-company/myproject.git",
+            id="pep508-ssh-url-marker",
+        ),
+    ],
+)
+def test_parse_specifier_for_metadata(
+    package_spec: str, expected: str, monkeypatch: pytest.MonkeyPatch, root: Path
+) -> None:
+    monkeypatch.chdir(root)
+
+    assert parse_specifier_for_metadata(package_spec) == expected
+
+
+@pytest.mark.parametrize(
+    ("package_spec", "expected"),
+    [
+        pytest.param("pipx", "pipx", id="name"),
+        pytest.param("PiPx_stylized.name", "pipx-stylized-name", id="normalized-name"),
+        pytest.param("pipx==0.15.0", "pipx", id="pinned"),
+        pytest.param("pipx>=0.15.0", "pipx", id="lower-bound"),
+        pytest.param("pipx<=0.15.0", "pipx", id="upper-bound"),
+        pytest.param('pipx;python_version>="3.6"', "pipx", id="marker"),
+        pytest.param('pipx==0.15.0;python_version>="3.6"', "pipx", id="pinned-marker"),
+        pytest.param("pipx[extra1]", "pipx[extra1]", id="extra"),
+        pytest.param("pipx[extra1, extra2]", "pipx[extra1,extra2]", id="extras"),
+        pytest.param("src/pipx", str((_ROOT / "src" / "pipx").resolve()), id="local-path"),
+        pytest.param(
+            "git+https://github.com/cs01/nox.git@5ea70723e9e6",
+            "git+https://github.com/cs01/nox.git@5ea70723e9e6",
+            id="vcs-url",
+        ),
+        pytest.param(
+            "nox@git+https://github.com/cs01/nox.git@5ea70723e9e6",
+            "nox @ git+https://github.com/cs01/nox.git@5ea70723e9e6",
+            id="pep508-vcs-url",
+        ),
+        pytest.param(
+            "https://github.com/ambv/black/archive/18.9b0.zip",
+            "https://github.com/ambv/black/archive/18.9b0.zip",
+            id="url",
+        ),
+        pytest.param(
+            "black@https://github.com/ambv/black/archive/18.9b0.zip",
+            "black @ https://github.com/ambv/black/archive/18.9b0.zip",
+            id="pep508-url",
+        ),
+        pytest.param(
+            "black @ https://github.com/ambv/black/archive/18.9b0.zip",
+            "black @ https://github.com/ambv/black/archive/18.9b0.zip",
+            id="pep508-url-spaced",
+        ),
+        pytest.param(
+            "black[extra] @ https://github.com/ambv/black/archive/18.9b0.zip",
+            "black[extra] @ https://github.com/ambv/black/archive/18.9b0.zip",
+            id="pep508-url-extra",
+        ),
+        pytest.param(
+            'my-project[cli] @ git+ssh://git@bitbucket.org/my-company/myproject.git ; python_version<"3.8"',
+            "my-project[cli] @ git+ssh://git@bitbucket.org/my-company/myproject.git",
+            id="pep508-ssh-url-marker",
+        ),
+    ],
+)
+def test_parse_specifier_for_upgrade(
+    package_spec: str, expected: str, monkeypatch: pytest.MonkeyPatch, root: Path
+) -> None:
+    monkeypatch.chdir(root)
+
+    assert parse_specifier_for_upgrade(package_spec) == expected
+
+
+@pytest.mark.parametrize(
+    "parse",
+    [
+        pytest.param(parse_specifier_for_metadata, id="metadata"),
+        pytest.param(parse_specifier_for_upgrade, id="upgrade"),
+    ],
+)
+@pytest.mark.parametrize(
+    "package_spec",
+    [
+        pytest.param("path/doesnt/exist", id="missing-path"),
+        pytest.param("https:/github.com/ambv/black/archive/18.9b0.zip", id="url-single-slash"),
+        pytest.param("https://[::1/package.whl", id="unclosed-ipv6-host"),
+        pytest.param("https://[invalid]/package.whl", id="invalid-ipv6-host"),
+    ],
+)
+def test_parse_specifier_rejects_unparsable_spec(
+    parse: Callable[[str], str], package_spec: str, monkeypatch: pytest.MonkeyPatch, root: Path
+) -> None:
+    monkeypatch.chdir(root)
+
+    with pytest.raises(PipxError, match=r"^Unable to parse package spec"):
+        parse(package_spec)
+
+
+@pytest.mark.parametrize(
+    ("package_spec", "expected"),
+    [
+        pytest.param(
+            "https://alice:secret@[::1/package.whl",
+            "https://****:****@[::1/package.whl",
+            id="unclosed-ipv6-host",
+        ),
+        pytest.param(
+            "https://alice:secret@example\uff0f.com/package.whl",
+            "https://****:****@example\uff0f.com/package.whl",
+            id="invalid-netloc-normalization",
+        ),
+    ],
+)
+def test_parse_specifier_for_install_rejects_malformed_url(package_spec: str, expected: str) -> None:
+    with pytest.raises(PipxError) as exc:
+        parse_specifier_for_install(package_spec, [])
+
+    assert str(exc.value) == f"Unable to parse package spec: {expected}"
+
+
+@pytest.mark.parametrize(
+    "option", [pytest.param("--find-links", id="find-links"), pytest.param("--report", id="report")]
+)
+def test_parse_specifier_for_install_rejects_malformed_pip_arg_url(option: str) -> None:
+    with pytest.raises(PipxError) as exc:
+        parse_specifier_for_install("black", [option, "https://alice:secret@[::1/simple"])
+
+    assert str(exc.value) == "Unable to parse pip argument: https://****:****@[::1/simple"
+
+
+@pytest.mark.parametrize(
+    ("package_spec", "pip_args", "expected", "warning"),
+    [
+        pytest.param(
+            "pipx==0.15.0", ["--editable"], ("pipx==0.15.0", []), "Ignoring --editable", id="editable-requirement"
+        ),
+        pytest.param(
+            'pipx==0.15.0;python_version>="3.6"',
+            [],
+            ("pipx==0.15.0", []),
+            'Ignoring environment markers (python_version >= "3.6") in package',
+            id="marker",
+        ),
+        pytest.param(
+            "pipx==0.15.0",
+            ["--no-cache-dir", "--editable"],
+            ("pipx==0.15.0", ["--no-cache-dir"]),
+            "Ignoring --editable",
+            id="editable-among-other-args",
+        ),
+        pytest.param(
+            "git+https://github.com/cs01/nox.git@5ea70723e9e6",
+            ["--editable"],
+            ("git+https://github.com/cs01/nox.git@5ea70723e9e6", []),
+            "Ignoring --editable",
+            id="editable-vcs-url",
+        ),
+        pytest.param(
+            "https://github.com/ambv/black/archive/18.9b0.zip",
+            ["--editable"],
+            ("https://github.com/ambv/black/archive/18.9b0.zip", []),
+            "Ignoring --editable",
+            id="editable-url",
+        ),
+    ],
+)
+def test_parse_specifier_for_install_warns(
+    package_spec: str,
+    pip_args: list[str],
+    expected: tuple[str, list[str]],
+    warning: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    assert (parse_specifier_for_install(package_spec, pip_args), warning in caplog.text) == (expected, True)
+
+
+@pytest.mark.parametrize(
+    ("package_path", "extras", "pip_args"),
+    [
+        pytest.param("src/pipx", "", ["--editable"], id="editable-path"),
+        pytest.param(f"{_TEST_DATA_PATH}/local_extras", "", [], id="path"),
+        pytest.param(f"{_TEST_DATA_PATH}/local_extras", "[cow]", [], id="path-extras"),
+        pytest.param(f"{_TEST_DATA_PATH}/local_extras", "", ["--editable"], id="editable-dot-path"),
+        pytest.param(f"{_TEST_DATA_PATH}/local_extras", "[cow]", ["--editable"], id="editable-path-extras"),
+    ],
+)
+def test_parse_specifier_for_install_local_path(
+    package_path: str, extras: str, pip_args: list[str], monkeypatch: pytest.MonkeyPatch, root: Path
+) -> None:
+    monkeypatch.chdir(root)
+
+    assert parse_specifier_for_install(f"{package_path}{extras}", pip_args) == (
+        f"{(root / package_path).resolve()}{extras}",
+        pip_args,
+    )
+
+
+@pytest.mark.parametrize(
+    ("pip_args_in", "pip_args_expected"),
+    [
+        pytest.param(
+            ["-c", "https://example.com/constraints.txt"],
+            ["-c", "https://example.com/constraints.txt"],
+            id="short-separated-url",
+        ),
+        pytest.param(
+            ["-chttps://example.com/constraints.txt"],
+            ["-chttps://example.com/constraints.txt"],
+            id="short-attached-url",
+        ),
+        pytest.param(
+            ["--constraint", "https://example.com/constraints.txt"],
+            ["--constraint", "https://example.com/constraints.txt"],
+            id="long-separated-url",
+        ),
+        pytest.param(
+            ["--constraint=https://example.com/constraints.txt"],
+            ["--constraint=https://example.com/constraints.txt"],
+            id="long-equals-url",
+        ),
+        pytest.param(
+            ["-c", "constraints.txt"], ["-c", str(Path("constraints.txt").resolve())], id="short-separated-path"
+        ),
+        pytest.param(["-cconstraints.txt"], [f"-c{Path('constraints.txt').resolve()}"], id="short-attached-path"),
+        pytest.param(
+            ["--constraint=constraints.txt"],
+            [f"--constraint={Path('constraints.txt').resolve()}"],
+            id="long-equals-path",
+        ),
+    ],
+)
+def test_parse_specifier_for_install_constraint_args(pip_args_in: list[str], pip_args_expected: list[str]) -> None:
+    assert parse_specifier_for_install("pipx", pip_args_in) == ("pipx", pip_args_expected)
+
+
+@pytest.mark.parametrize(
+    "package_spec",
+    [
+        pytest.param("git+file:///tmp/project@main", id="git"),
+        pytest.param("hg+file:///tmp/project@default", id="mercurial"),
+        pytest.param("file:///opt/wheels/demo-1-py3-none-any.whl", id="file"),
+        pytest.param("file:///opt/wheels%20with%20spaces/demo-1.tar.gz#sha256=abc", id="file-quoted-space"),
+        pytest.param("file:///C:/wheels/demo-1-py3-none-any.whl", id="file-windows-drive"),
+    ],
+)
+def test_parse_specifier_for_install_accepts_local_url(package_spec: str) -> None:
+    assert parse_specifier_for_install(package_spec, []) == (package_spec, [])
+
+
+@pytest.mark.parametrize(
+    "package_spec",
+    [
+        pytest.param("file:relative.whl", id="file"),
+        pytest.param("git+file:relative", id="git"),
+        pytest.param("https:/example.com/demo.whl", id="https-single-slash"),
+    ],
+)
+def test_parse_specifier_for_install_rejects_hostless_relative_url(package_spec: str) -> None:
+    with pytest.raises(PipxError, match="Unable to parse package spec"):
+        parse_specifier_for_install(package_spec, [])
+
+
+@pytest.mark.parametrize(
+    ("pip_args_in", "pip_args_expected"),
+    [
+        pytest.param(
+            ["-f", "https://example.com/wheels"], ["-f", "https://example.com/wheels"], id="short-separated-url"
+        ),
+        pytest.param(["-fhttps://example.com/wheels"], ["-fhttps://example.com/wheels"], id="short-attached-url"),
+        pytest.param(
+            ["--find-links", "https://example.com/wheels"],
+            ["--find-links", "https://example.com/wheels"],
+            id="long-separated-url",
+        ),
+        pytest.param(
+            ["--find-links=https://example.com/wheels"],
+            ["--find-links=https://example.com/wheels"],
+            id="long-equals-url",
+        ),
+        pytest.param(["-f", "wheels"], ["-f", str(Path("wheels").resolve())], id="short-separated-path"),
+        pytest.param(["-fwheels"], [f"-f{Path('wheels').resolve()}"], id="short-attached-path"),
+        pytest.param(["--find-links=wheels"], [f"--find-links={Path('wheels').resolve()}"], id="long-equals-path"),
+    ],
+)
+def test_parse_specifier_for_install_find_links_args(pip_args_in: list[str], pip_args_expected: list[str]) -> None:
+    assert parse_specifier_for_install("pipx", pip_args_in) == ("pipx", pip_args_expected)
+
+
+@pytest.mark.parametrize(
+    "option",
+    [
+        "--build-constraint",
+        "-r",
+        "--requirement",
+        "--requirements-from-script",
+        "-t",
+        "--target",
+        "--root",
+        "--prefix",
+        "--src",
+        "--source",
+        "--source-dir",
+        "--source-directory",
+        "--report",
+        "--log",
+        "--log-file",
+        "--local-log",
+        "--cert",
+        "--client-cert",
+        "--cache-dir",
+    ],
+)
+def test_parse_specifier_for_install_path_option_separated(option: str) -> None:
+    assert parse_specifier_for_install("pipx", [option, "file"]) == ("pipx", [option, str(Path("file").resolve())])
+
+
+@pytest.mark.parametrize("option", ["--requirement", "--cert", "--cache-dir"])
+def test_parse_specifier_for_install_path_option_equals(option: str) -> None:
+    assert parse_specifier_for_install("pipx", [f"{option}=file"]) == ("pipx", [f"{option}={Path('file').resolve()}"])
+
+
+@pytest.mark.parametrize("option", ["-r", "-t"])
+def test_parse_specifier_for_install_path_option_attached(option: str) -> None:
+    assert parse_specifier_for_install("pipx", [f"{option}file"]) == ("pipx", [f"{option}{Path('file').resolve()}"])
+
+
+@pytest.mark.parametrize(
+    "kept",
+    [
+        pytest.param(["--report", "-"], id="report-stdout"),
+        pytest.param(["--report=-"], id="report-stdout-equals"),
+        pytest.param(["-r", "https://example.com/requirements.txt"], id="requirement-url"),
+        pytest.param(["-rhttps://example.com/requirements.txt"], id="requirement-url-attached"),
+    ],
+)
+def test_parse_specifier_for_install_path_option_keeps_value(kept: list[str]) -> None:
+    assert parse_specifier_for_install("pipx", [*kept, "--log", "file"]) == (
+        "pipx",
+        [*kept, "--log", str(Path("file").resolve())],
+    )
+
+
+@pytest.mark.parametrize(
+    ("pyproject", "expected"),
+    [
+        pytest.param(b'[project]\nname = "Foo_Bar.X"\n', "Foo_Bar.X", id="static"),
+        pytest.param(b'[project]\nname = "demo"\ndynamic = ["version"]\n', "demo", id="other-field-dynamic"),
+        pytest.param(b"", None, id="no-project-table"),
+        pytest.param(b'[project]\nversion = "1"\n', None, id="no-name"),
+        pytest.param(b"[project]\nname = 1\n", None, id="name-not-string"),
+        pytest.param(b'[project]\nname = "-bad-"\n', None, id="name-invalid"),
+        pytest.param(b'[project]\nname = "demo"\ndynamic = ["name"]\n', None, id="name-dynamic"),
+        pytest.param(b'[project]\nname = "demo"\ndynamic = "name"\n', None, id="dynamic-not-list"),
+        pytest.param(b"[project\n", None, id="invalid-toml"),
+        pytest.param(b'[project]\nname = "\xff"\n', None, id="not-utf8"),
+    ],
+)
+def test_static_project_name(tmp_path: Path, pyproject: bytes, expected: str | None) -> None:
+    (tmp_path / "pyproject.toml").write_bytes(
+        b'[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n' + pyproject
+    )
+
+    assert static_project_name(f"{tmp_path}[extra]") == expected
+
+
+def test_static_project_name_without_pyproject(tmp_path: Path) -> None:
+    assert static_project_name(f"{tmp_path}[extra]") is None
+
+
+@pytest.mark.parametrize(
+    ("build_system", "expected"),
+    [
+        pytest.param('requires = ["hatchling"]\nbuild-backend = "hatchling.build"', "demo", id="hatchling"),
+        pytest.param('requires = ["flit_core>=3.2,<4"]\nbuild-backend = "flit_core.buildapi"', "demo", id="flit-core"),
+        pytest.param('requires = ["pdm-backend"]\nbuild-backend = "pdm.backend"', "demo", id="pdm-backend"),
+        pytest.param('requires = ["uv_build>=0.8"]\nbuild-backend = "uv_build"', "demo", id="uv-build"),
+        pytest.param('requires = ["setuptools"]\nbuild-backend = "setuptools.build_meta"', "demo", id="setuptools"),
+        pytest.param(
+            'requires = ["setuptools>=40,<70"]\nbuild-backend = "setuptools.build_meta"',
+            "demo",
+            id="setuptools-61-allowed",
+        ),
+        pytest.param(
+            'requires = ["poetry-core==2.1.*"]\nbuild-backend = "poetry.core.masonry.api"', "demo", id="poetry-core-2"
+        ),
+        pytest.param(
+            'requires = ["poetry-core>=2.1"]\nbuild-backend = "poetry.core.masonry.api"',
+            "demo",
+            id="poetry-core-above-2",
+        ),
+        pytest.param(
+            'requires = ["poetry-core>=1,<2"]\nbuild-backend = "poetry.core.masonry.api"', None, id="poetry-core-1"
+        ),
+        pytest.param(
+            'requires = ["setuptools<61"]\nbuild-backend = "setuptools.build_meta"', None, id="setuptools-before-61"
+        ),
+        pytest.param(
+            'requires = ["flit_core==3.1.*"]\nbuild-backend = "flit_core.buildapi"', None, id="flit-core-before-3.2"
+        ),
+        pytest.param(
+            'requires = ["setuptools===custom"]\nbuild-backend = "setuptools.build_meta"', None, id="arbitrary-equality"
+        ),
+        pytest.param('requires = ["wheel"]\nbuild-backend = "setuptools.build_meta"', None, id="backend-not-required"),
+        pytest.param('build-backend = "setuptools.build_meta"', None, id="no-requires"),
+        pytest.param(
+            'requires = ["setuptools"]\nbuild-backend = "setuptools.build_meta:__legacy__"', None, id="legacy"
+        ),
+        pytest.param('requires = ["maturin"]\nbuild-backend = "maturin"', None, id="unknown-backend"),
+        pytest.param('requires = ["hatchling"]\nbuild-backend = ["hatchling.build"]', None, id="backend-not-string"),
+        pytest.param(
+            'requires = []\nbuild-backend = "hatchling.build"\nbackend-path = ["."]', None, id="in-tree-backend"
+        ),
+        pytest.param('requires = ["setuptools"]', None, id="no-backend"),
+    ],
+)
+def test_static_project_name_build_backend(tmp_path: Path, build_system: str, expected: str | None) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        f'[build-system]\n{build_system}\n[project]\nname = "demo"\n', encoding="utf-8"
+    )
+
+    assert static_project_name(str(tmp_path)) == expected
+
+
+def test_static_project_name_unreadable_pyproject(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").mkdir()
+
+    assert static_project_name(str(tmp_path)) is None
+
+
+@pytest.mark.parametrize(
+    ("entries", "expected"),
+    [
+        pytest.param({"foo_bar_x-1.dist-info/METADATA": "Name: Foo_Bar.X\n"}, "Foo_Bar.X", id="declared"),
+        pytest.param({"foo_bar_x/__init__.py": ""}, None, id="no-dist-info"),
+        pytest.param({"nested/foo_bar_x-1.dist-info/METADATA": "Name: Foo_Bar.X\n"}, None, id="nested-dist-info"),
+        pytest.param(
+            {"foo-1.dist-info/METADATA": "Name: foo\n", "bar-1.dist-info/METADATA": "Name: bar\n"},
+            None,
+            id="multiple-dist-info",
+        ),
+        pytest.param({"foo_bar_x-1.dist-info/METADATA": "Version: 1\n"}, None, id="no-name"),
+        pytest.param({"foo_bar_x-1.dist-info/METADATA": "Name: -bad-\n"}, None, id="name-invalid"),
+        pytest.param({"foo_bar_x-1.dist-info/METADATA": "Name: f\u00e9\n"}, None, id="name-not-ascii"),
+    ],
+)
+def test_wheel_project_name(
+    make_wheel: Callable[[dict[str, str]], Path], entries: dict[str, str], expected: str | None
+) -> None:
+    assert wheel_project_name(f"{make_wheel(entries)}[extra]") == expected
+
+
+def test_wheel_project_name_not_a_zip(tmp_path: Path) -> None:
+    (wheel := tmp_path / "foo-1-py3-none-any.whl").write_bytes(b"not a zip")
+
+    assert wheel_project_name(str(wheel)) is None
+
+
+def test_wheel_project_name_missing(tmp_path: Path) -> None:
+    assert wheel_project_name(str(tmp_path / "foo-1-py3-none-any.whl")) is None
+
+
+def test_wheel_project_name_ignores_other_archives(
+    make_wheel: Callable[[dict[str, str]], Path], tmp_path: Path
+) -> None:
+    archive: Final[Path] = make_wheel({"foo_bar_x-1.dist-info/METADATA": "Name: Foo_Bar.X\n"}).rename(
+        tmp_path / "foo_bar_x-1.zip"
+    )
+
+    assert wheel_project_name(str(archive)) is None

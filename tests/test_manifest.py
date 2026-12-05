@@ -1,0 +1,821 @@
+from __future__ import annotations
+
+import signal
+import subprocess
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, Protocol
+
+import pytest
+
+from harness import app_name, current_log_file, run_pipx_cli
+from pipx.commands import manifest as manifest_module
+from pipx.paths import CTX
+from pipx.pipx_metadata_file import PackageInfo, PipxMetadata
+from pipx.redact import redact_url_credentials
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pytest_mock import MockerFixture, MockType
+
+
+_TWO_LOCKS_MANIFEST: Final[str] = """[project]
+name = "pipx-tools"
+version = "1"
+dependencies = []
+
+[dependency-groups]
+black = ["black>=22,<23"]
+pycowsay = ["pycowsay"]
+
+[tool.pipx]
+version = "1.0"
+
+[tool.pipx.tools.black]
+lock = "pylock.black.toml"
+
+[tool.pipx.tools.pycowsay]
+lock = "pylock.pycowsay.toml"
+"""
+
+
+@pytest.fixture
+def write_manifest(tmp_path: Path) -> Callable[[str], Path]:
+    def write(content: str) -> Path:
+        (manifest := tmp_path / "pipx.toml").write_text(content, encoding="utf-8")
+        return manifest
+
+    return write
+
+
+def _manifest(package: str = "black", environment: str = "black", tool: str = "") -> str:
+    tool_table: Final[str] = f"\n[tool.pipx.tools.{environment}]\n{tool}" if tool else ""
+    return f"""[project]
+name = "pipx-tools"
+version = "1"
+dependencies = []
+requires-python = ">=3.10"
+
+[dependency-groups]
+{environment} = [{package!r}]
+
+[tool.pipx]
+version = "1.0"
+{tool_table}
+"""
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_installs_declared_tool(
+    write_manifest: Callable[[str], Path],
+) -> None:
+    manifest: Final[Path] = write_manifest(
+        _manifest(
+            "pycowsay==0.0.0.2",
+            "pycowsay-managed",
+            'suffix = "-managed"\napps = ["pycowsay"]\ninclude-dependencies = false\nexpose = true\n',
+        )
+    )
+
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    metadata: Final[PipxMetadata] = PipxMetadata(CTX.venvs / "pycowsay-managed")
+    assert (
+        metadata.main_package.package_or_url,
+        metadata.main_package.exposure.suffix,
+        metadata.main_package.expected_apps,
+        (CTX.bin_dir / app_name("pycowsay-managed")).is_file(),
+    ) == ("pycowsay==0.0.0.2", "-managed", ["pycowsay"], True)
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_again_keeps_a_file_it_did_not_expose(write_manifest: Callable[[str], Path]) -> None:
+    manifest: Final[Path] = write_manifest(_manifest("pycowsay==0.0.0.2", "pycowsay"))
+    CTX.bin_dir.mkdir(parents=True, exist_ok=True)
+    (user_file := CTX.bin_dir / app_name("pycowsay")).write_text("mine", encoding="utf-8")
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    assert (user_file.is_symlink(), user_file.read_text(encoding="utf-8")) == (False, "mine")
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_selects_dependency_apps(
+    write_manifest: Callable[[str], Path],
+    local_extras_wheel: Path,
+) -> None:
+    package: Final[str] = f"repeatme[tools] @ {local_extras_wheel.as_uri()}"
+    manifest: Final[Path] = write_manifest(_manifest(package, "repeatme", 'include-resources-from = ["PyCowsay"]\n'))
+
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    metadata: Final[PackageInfo] = PipxMetadata(CTX.venvs / "repeatme").main_package
+    assert (
+        metadata.exposure.include_resources_from,
+        (CTX.bin_dir / app_name("pycowsay")).exists(),
+        (CTX.bin_dir / app_name("black")).exists(),
+    ) == (["pycowsay"], True, False)
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_prunes_undeclared_tool(
+    write_manifest: Callable[[str], Path],
+) -> None:
+    assert not run_pipx_cli(["install", "black"])
+    manifest: Final[Path] = write_manifest(_manifest("pycowsay", "pycowsay"))
+
+    assert not run_pipx_cli(["manifest", "sync", "--prune", str(manifest)])
+
+    assert not (CTX.venvs / "black").exists()
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_hides_resources(
+    write_manifest: Callable[[str], Path],
+) -> None:
+    manifest: Final[Path] = write_manifest(_manifest("pycowsay", "pycowsay", "expose = false\n"))
+
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    assert (
+        PipxMetadata(CTX.venvs / "pycowsay").exposure_enabled,
+        (CTX.bin_dir / app_name("pycowsay")).exists(),
+    ) == (False, False)
+
+
+@pytest.mark.parametrize(
+    "setup",
+    [
+        pytest.param([], id="exposed"),
+        pytest.param([["unexpose", "pycowsay"]], id="unexposed"),
+    ],
+)
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_keeps_injected_apps(write_manifest: Callable[[str], Path], setup: list[list[str]]) -> None:
+    for command in [["install", "pycowsay"], ["inject", "--include-apps", "pycowsay", "isort"], *setup]:
+        assert not run_pipx_cli(command)
+    manifest: Final[Path] = write_manifest(_manifest("pycowsay", "pycowsay"))
+
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    assert [(CTX.bin_dir / app_name(app)).is_file() for app in ("pycowsay", "isort")] == [True, True]
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_reexposes_environment_after_interrupt(
+    write_manifest: Callable[[str], Path], mocker: MockerFixture
+) -> None:
+    assert not run_pipx_cli(["install", "pycowsay"])
+    manifest: Final[Path] = write_manifest(_manifest("pycowsay", "pycowsay"))
+    mocker.patch("pipx.venv.Venv.install_package", autospec=True, side_effect=KeyboardInterrupt)
+
+    assert run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    assert (
+        PipxMetadata(CTX.venvs / "pycowsay").exposure_enabled,
+        (CTX.bin_dir / app_name("pycowsay")).is_file(),
+    ) == (True, True)
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_restores_environment_after_missing_app(
+    write_manifest: Callable[[str], Path],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    manifest: Final[Path] = write_manifest(_manifest("pycowsay", "pycowsay", 'apps = ["pycowsay"]\n'))
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+    (marker := CTX.venvs / "pycowsay" / "marker").touch()
+    write_manifest(_manifest("pycowsay", "pycowsay", 'apps = ["missing"]\n'))
+    capsys.readouterr()
+
+    assert run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    metadata: Final[PipxMetadata] = PipxMetadata(CTX.venvs / "pycowsay")
+    assert (
+        "Package pycowsay does not provide expected app missing" in capsys.readouterr().err,
+        marker.exists(),
+        metadata.main_package.expected_apps,
+        metadata.exposure_enabled,
+        (CTX.bin_dir / app_name("pycowsay")).is_file(),
+    ) == (True, True, ["pycowsay"], True, True)
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_reapplies_lock(
+    write_manifest: Callable[[str], Path],
+    make_pylock: Callable[[str, str], Path],
+) -> None:
+    lock_file: Final[Path] = make_pylock("pycowsay", "0.0.0.2")
+    manifest: Final[Path] = write_manifest(
+        _manifest("pycowsay>=0", "pycowsay", f'apps = ["pycowsay"]\nlock = "{lock_file.name}"\n')
+    )
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+    (marker := CTX.venvs / "pycowsay" / "marker").touch()
+
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    metadata: Final[PackageInfo] = PipxMetadata(CTX.venvs / "pycowsay").main_package
+    assert (metadata.package_version, metadata.lock_file, marker.exists()) == (
+        "0.0.0.2",
+        lock_file.resolve(),
+        False,
+    )
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_clears_app_and_lock_state(
+    write_manifest: Callable[[str], Path],
+    make_pylock: Callable[[str, str], Path],
+) -> None:
+    lock_file: Final[Path] = make_pylock("pycowsay", "0.0.0.2")
+    manifest: Final[Path] = write_manifest(
+        _manifest("pycowsay", "pycowsay", f'apps = ["pycowsay"]\nlock = "{lock_file.name}"\n')
+    )
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+    (marker := CTX.venvs / "pycowsay" / "marker").touch()
+    write_manifest(_manifest("pycowsay", "pycowsay"))
+
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    metadata: Final[PackageInfo] = PipxMetadata(CTX.venvs / "pycowsay").main_package
+    assert (metadata.expected_apps, metadata.lock_file, marker.exists()) == ([], None, False)
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_replays_recorded_install_options(
+    write_manifest: Callable[[str], Path],
+    package_cache_dir: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    pip_args: Final[list[str]] = ["--no-index", f"--find-links={package_cache_dir}"]
+    assert not run_pipx_cli(["install", f"--pip-args={' '.join(pip_args)}", "--system-site-packages", "pycowsay"])
+    manifest: Final[Path] = write_manifest(_manifest("pycowsay", "pycowsay"))
+    caplog.clear()
+
+    assert not run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    metadata: Final[PipxMetadata] = PipxMetadata(CTX.venvs / "pycowsay")
+    assert (
+        f"--force-reinstall {' '.join(pip_args)} pycowsay" in caplog.text,
+        metadata.main_package.pip_args,
+        metadata.venv_args,
+    ) == (True, pip_args, ["--system-site-packages"])
+
+
+@pytest.mark.parametrize(
+    ("content", "expected_error"),
+    [
+        pytest.param("invalid", "Cannot read manifest", id="toml"),
+        pytest.param(f"{_manifest()}\n[extra]\n", "Unknown manifest table", id="root"),
+        pytest.param("project = []\n", "Manifest project must be a table", id="project-type"),
+        pytest.param(
+            _manifest().replace("dependencies = []", "dependencies = []\nextra = true"),
+            "Unknown manifest project key",
+            id="project-key",
+        ),
+        pytest.param(
+            _manifest().replace('name = "pipx-tools"', "name = 1"),
+            "requires string name and version",
+            id="project-name",
+        ),
+        pytest.param(
+            _manifest().replace("dependencies = []", 'dependencies = ["black"]'),
+            "project dependencies must be empty",
+            id="project-dependencies",
+        ),
+        pytest.param(
+            _manifest().replace('requires-python = ">=3.10"', "requires-python = true"),
+            "requires-python must be a string",
+            id="requires-python",
+        ),
+        pytest.param(
+            _manifest().replace("black = ['black']", ""),
+            "dependency-groups must be a non-empty table",
+            id="groups-empty",
+        ),
+        pytest.param(
+            _manifest().replace("black = ['black']", 'black = "black"'),
+            "must contain one package requirement",
+            id="group-type",
+        ),
+        pytest.param(
+            _manifest().replace("black = ['black']", "black = ['black', 'ruff']"),
+            "must contain one package requirement",
+            id="group-size",
+        ),
+        pytest.param(
+            _manifest().replace("black = ['black']", "black = [1]"),
+            "must contain one package requirement",
+            id="group-package",
+        ),
+        pytest.param(
+            _manifest().replace('[tool.pipx]\nversion = "1.0"', "tool = []"),
+            "Manifest tool must be a table",
+            id="tool-type",
+        ),
+        pytest.param(f"{_manifest()}\n[tool.other]\n", "Unknown manifest tool table", id="tool-table"),
+        pytest.param(f"{_manifest()}\n[tool]\nnab = true\n", "tool.nab must be a table", id="nab"),
+        pytest.param(
+            _manifest().replace('[tool.pipx]\nversion = "1.0"', "[tool.nab]"),
+            "tool.pipx must be a table",
+            id="pipx-missing",
+        ),
+        pytest.param(
+            _manifest().replace('[tool.pipx]\nversion = "1.0"', "[tool]\npipx = true"),
+            "tool.pipx must be a table",
+            id="pipx-type",
+        ),
+        pytest.param(f"{_manifest()}unknown = true\n", "Unknown tool.pipx key", id="pipx-key"),
+        pytest.param(_manifest().replace('version = "1.0"', 'version = "2.0"'), "Manifest version", id="version"),
+        pytest.param(f"{_manifest()}tools = []\n", "tool.pipx.tools must be a table", id="tools-type"),
+        pytest.param(
+            f"{_manifest()}\n[tool.pipx.tools.ruff]\n",
+            "Missing dependency groups for manifest tools",
+            id="tool-group",
+        ),
+        pytest.param(
+            f'{_manifest()}\n[tool.pipx.tools]\nblack = "black"\n',
+            "Manifest tool black must be a table",
+            id="tool-value",
+        ),
+        pytest.param(_manifest("black", "Black"), "must be normalized", id="name"),
+        pytest.param(
+            _manifest("black", "black", "unknown = true\n"),
+            "Unknown key for manifest tool black",
+            id="tool-key",
+        ),
+        pytest.param(_manifest("["), "invalid package requirement", id="package"),
+        pytest.param(
+            _manifest('black; python_version > "3.10"'),
+            "cannot use an environment marker",
+            id="marker",
+        ),
+        pytest.param(
+            _manifest("black", "black-other", 'suffix = "-one"\n'),
+            "must match package black",
+            id="environment",
+        ),
+        pytest.param(_manifest("black", "black", "suffix = true\n"), "suffix must be a string", id="suffix"),
+        pytest.param(
+            _manifest("black", "black", 'apps = "black"\n'),
+            "apps must be non-empty strings",
+            id="apps-type",
+        ),
+        pytest.param(
+            _manifest("black", "black", 'apps = [""]\n'),
+            "apps must be non-empty strings",
+            id="app-empty",
+        ),
+        pytest.param(
+            _manifest("black", "black", 'apps = ["black", "black"]\n'),
+            "apps must be unique",
+            id="apps-duplicate",
+        ),
+        pytest.param(
+            _manifest("black", "black", 'include-dependencies = "yes"\n'),
+            "include-dependencies must be a boolean",
+            id="include-dependencies",
+        ),
+        pytest.param(
+            _manifest("black", "black", 'include-resources-from = "pycowsay"\n'),
+            "include-resources-from must be non-empty strings",
+            id="include-resources-from-type",
+        ),
+        pytest.param(
+            _manifest("black", "black", 'include-resources-from = [""]\n'),
+            "include-resources-from must be non-empty strings",
+            id="include-resources-from-empty",
+        ),
+        pytest.param(
+            _manifest("black", "black", 'include-resources-from = ["PyCowsay", "pycowsay"]\n'),
+            "include-resources-from must be unique",
+            id="include-resources-from-duplicate",
+        ),
+        pytest.param(
+            _manifest(
+                "black",
+                "black",
+                'include-dependencies = true\ninclude-resources-from = ["pycowsay"]\n',
+            ),
+            "cannot combine include-dependencies",
+            id="include-resources-from-all",
+        ),
+        pytest.param(
+            _manifest("black", "black", 'expose = "yes"\n'),
+            "expose must be a boolean",
+            id="expose",
+        ),
+        pytest.param(_manifest("black", "black", "lock = 1\n"), "lock must be a path string", id="lock-type"),
+        pytest.param(
+            _manifest("black", "black", 'lock = "black.lock"\n'),
+            "lock must be named",
+            id="lock-name",
+        ),
+        pytest.param(
+            _manifest("black", "black", 'lock = "pylock.black.toml"\n'),
+            "Lock file does not exist",
+            id="lock-missing",
+        ),
+    ],
+)
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_rejects_invalid_input(
+    write_manifest: Callable[[str], Path],
+    capsys: pytest.CaptureFixture[str],
+    content: str,
+    expected_error: str,
+) -> None:
+    assert run_pipx_cli(["manifest", "sync", str(write_manifest(content))])
+    assert expected_error in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("create", "expected_error"),
+    [
+        pytest.param(lambda _: None, "does not exist", id="missing"),
+        pytest.param(Path.mkdir, "Cannot read manifest", id="directory"),
+        pytest.param(
+            lambda path: path.write_bytes(b'[project]\nname = "\xe9"\n'),
+            "Cannot read manifest",
+            id="not-utf-8",
+        ),
+    ],
+)
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_rejects_unreadable_path(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    create: Callable[[Path], None],
+    expected_error: str,
+) -> None:
+    create(manifest := tmp_path / "missing.toml")
+
+    assert run_pipx_cli(["manifest", "sync", str(manifest)])
+
+    assert expected_error in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_rejects_duplicate_locks(
+    write_manifest: Callable[[str], Path],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (tmp_path / "pylock.tools.toml").touch()
+    manifest: Final[Path] = write_manifest(
+        """[project]
+name = "pipx-tools"
+version = "1"
+dependencies = []
+
+[dependency-groups]
+black = ["black"]
+pycowsay = ["pycowsay"]
+
+[tool.pipx]
+version = "1.0"
+
+[tool.pipx.tools.black]
+lock = "pylock.tools.toml"
+
+[tool.pipx.tools.pycowsay]
+lock = "pylock.tools.toml"
+"""
+    )
+
+    assert run_pipx_cli(["manifest", "sync", str(manifest)])
+    assert "Lock files must be unique per tool" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_lock_manifest_generates_named_locks(
+    write_manifest: Callable[[str], Path],
+    tmp_path: Path,
+    mocker: MockerFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    manifest: Final[Path] = write_manifest(
+        """[project]
+name = "pipx-tools"
+version = "1"
+dependencies = []
+
+[dependency-groups]
+black = ["black>=22,<23"]
+pycowsay = ["pycowsay"]
+
+[tool.pipx]
+version = "1.0"
+
+[tool.pipx.tools.black]
+lock = "locks/pylock.toml"
+
+[tool.nab]
+offline = false
+"""
+    )
+    (lock_file := tmp_path / "locks" / "pylock.toml").parent.mkdir()
+    lock_file.write_text("old\n", encoding="utf-8")
+    observed: Final[list[tuple[str, list[str], str]]] = []
+
+    def run_nab(command: list[str], *, check: bool, cwd: Path) -> subprocess.CompletedProcess[str]:
+        del check, cwd
+        generated_lock: Final[Path] = Path(command[command.index("--output") + 1])
+        observed.append((
+            Path(command[2]).read_text(encoding="utf-8"),
+            command[3 : command.index("--output")],
+            generated_lock.read_text(encoding="utf-8"),
+        ))
+        generated_lock.write_text('lock-version = "1.0"\ncreated-by = "nab"\n', encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0)
+
+    mocker.patch.object(manifest_module, "which", autospec=True, return_value="/usr/bin/nab")
+    run: Final[MockType] = mocker.patch.object(manifest_module.subprocess, "run", autospec=True, side_effect=run_nab)
+
+    assert not run_pipx_cli(["manifest", "lock", str(manifest)])
+
+    assert (
+        run.call_count,
+        observed,
+        lock_file.read_text(encoding="utf-8"),
+        "locked" in capsys.readouterr().out,
+    ) == (
+        1,
+        [
+            (
+                manifest.read_text(encoding="utf-8"),
+                ["--groups", "black", "--project-default-group", "black"],
+                "old\n",
+            )
+        ],
+        'lock-version = "1.0"\ncreated-by = "nab"\n',
+        True,
+    )
+
+
+class _NabRun(Protocol):
+    def __call__(self, command: list[str], *, check: bool, cwd: Path) -> subprocess.CompletedProcess[str]: ...
+
+
+def _nab_fails(command: list[str], *, check: bool, cwd: Path) -> subprocess.CompletedProcess[str]:
+    del check, cwd
+    return subprocess.CompletedProcess(command, 1)
+
+
+def _nab_writes_nothing(command: list[str], *, check: bool, cwd: Path) -> subprocess.CompletedProcess[str]:
+    del check, cwd
+    Path(command[command.index("--output") + 1]).unlink()
+    return subprocess.CompletedProcess(command, 0)
+
+
+@pytest.mark.parametrize(
+    ("run_nab", "expected_error"),
+    [
+        pytest.param(_nab_fails, "nab failed to lock black", id="failure"),
+        pytest.param(_nab_writes_nothing, "nab did not create pylock.toml", id="missing-output"),
+        pytest.param(OSError("unavailable"), "Cannot write manifest locks: unavailable", id="os-error"),
+    ],
+)
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_lock_manifest_preserves_existing_lock_after_failure(
+    write_manifest: Callable[[str], Path],
+    tmp_path: Path,
+    mocker: MockerFixture,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    run_nab: _NabRun | OSError,
+    expected_error: str,
+) -> None:
+    manifest: Final[Path] = write_manifest(_manifest("black", "black", 'lock = "pylock.toml"\n'))
+    (lock_file := tmp_path / "pylock.toml").write_text("old\n", encoding="utf-8")
+    mocker.patch.object(manifest_module, "which", autospec=True, return_value="/usr/bin/nab")
+    mocker.patch.object(manifest_module.subprocess, "run", autospec=True, side_effect=run_nab)
+
+    assert run_pipx_cli(["manifest", "lock", str(manifest)])
+
+    assert (expected_error in capsys.readouterr().err, lock_file.read_text(encoding="utf-8")) == (True, "old\n")
+
+
+@pytest.mark.usefixtures("pipx_temp_env", "nab_writes_new_lock")
+def test_lock_manifest_rolls_back_every_lock_when_one_replacement_fails(
+    write_manifest: Callable[[str], Path],
+    tmp_path: Path,
+    mocker: MockerFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    manifest: Final[Path] = write_manifest(f"{_TWO_LOCKS_MANIFEST}\n[tool.nab]\noffline = false\n")
+    (tmp_path / "pylock.black.toml").write_text("old-black\n", encoding="utf-8")
+    (tmp_path / "pylock.pycowsay.toml").write_text("old-pycowsay\n", encoding="utf-8")
+
+    real_replace = Path.replace
+    swap_ins: Final[list[Path]] = []
+
+    def replace(self: Path, target: Path) -> Path:
+        source, destination = Path(self), Path(target)
+        if destination.name.startswith("pylock") and ".previous" not in destination.parts + source.parts:
+            swap_ins.append(destination)
+            if len(swap_ins) == 2:
+                msg = "replace failed"
+                raise OSError(msg)
+        return real_replace(self, target)
+
+    mocker.patch.object(Path, "replace", autospec=True, side_effect=replace)
+
+    assert run_pipx_cli(["manifest", "lock", str(manifest)])
+
+    assert (
+        "Cannot write manifest locks" in capsys.readouterr().err,
+        (tmp_path / "pylock.black.toml").read_text(encoding="utf-8"),
+        (tmp_path / "pylock.pycowsay.toml").read_text(encoding="utf-8"),
+    ) == (True, "old-black\n", "old-pycowsay\n")
+
+
+@pytest.mark.parametrize(
+    "interrupt_after",
+    [
+        pytest.param(0, id="uninterrupted"),
+        pytest.param(1, id="first-backup"),
+        pytest.param(2, id="first-replacement"),
+        pytest.param(3, id="second-backup"),
+    ],
+)
+@pytest.mark.usefixtures("pipx_temp_env", "nab_writes_new_lock", "signal_handlers")
+def test_lock_manifest_keeps_all_locks_when_interrupted(
+    write_manifest: Callable[[str], Path],
+    tmp_path: Path,
+    mocker: MockerFixture,
+    interrupt_after: int,
+) -> None:
+    manifest: Final[Path] = write_manifest(_TWO_LOCKS_MANIFEST)
+    locks: Final[list[Path]] = [tmp_path / "pylock.black.toml", tmp_path / "pylock.pycowsay.toml"]
+    for lock in locks:
+        lock.write_text("old\n", encoding="utf-8")
+
+    real_replace = Path.replace
+    replacements: Final[list[Path]] = []
+
+    def replace(self: Path, target: Path) -> Path:
+        result: Final[Path] = real_replace(self, target)
+        if target.parent.name == ".previous" or target in locks:
+            replacements.append(target)
+            if len(replacements) == interrupt_after:
+                signal.raise_signal(signal.SIGINT)
+        return result
+
+    mocker.patch.object(Path, "replace", autospec=True, side_effect=replace)
+
+    assert run_pipx_cli(["manifest", "lock", str(manifest)]) == bool(interrupt_after)
+    assert [lock.read_text(encoding="utf-8") for lock in locks] == ["new\n", "new\n"]
+
+
+@pytest.mark.usefixtures("pipx_temp_env", "nab_writes_new_lock", "signal_handlers")
+def test_lock_manifest_finishes_rollback_through_interrupt(
+    write_manifest: Callable[[str], Path], tmp_path: Path, mocker: MockerFixture
+) -> None:
+    manifest: Final[Path] = write_manifest(_TWO_LOCKS_MANIFEST)
+    locks: Final[list[Path]] = [tmp_path / "pylock.black.toml", tmp_path / "pylock.pycowsay.toml"]
+    for lock in locks:
+        lock.write_text("old\n", encoding="utf-8")
+    real_replace = Path.replace
+
+    def replace(self: Path, target: Path) -> Path:
+        if target == locks[1] and self.parent.name != ".previous":
+            msg = "replace failed"
+            raise OSError(msg)
+        result: Final[Path] = real_replace(self, target)
+        if target == locks[1] and self.parent.name == ".previous":
+            signal.raise_signal(signal.SIGINT)
+        return result
+
+    mocker.patch.object(Path, "replace", autospec=True, side_effect=replace)
+
+    assert run_pipx_cli(["manifest", "lock", str(manifest)])
+    assert [lock.read_text(encoding="utf-8") for lock in locks] == ["old\n", "old\n"]
+
+
+@pytest.mark.usefixtures("pipx_temp_env", "signal_handlers")
+def test_lock_manifest_interrupts_generation_before_replacing_locks(
+    write_manifest: Callable[[str], Path], tmp_path: Path, mocker: MockerFixture
+) -> None:
+    manifest: Final[Path] = write_manifest(_TWO_LOCKS_MANIFEST)
+    locks: Final[list[Path]] = [tmp_path / "pylock.black.toml", tmp_path / "pylock.pycowsay.toml"]
+    for lock in locks:
+        lock.write_text("old\n", encoding="utf-8")
+    generated: Final[list[Path]] = []
+
+    def run_nab(command: list[str], *, check: bool, cwd: Path) -> subprocess.CompletedProcess[str]:
+        del check, cwd
+        generated.append(Path(command[command.index("--output") + 1]))
+        signal.raise_signal(signal.SIGINT)
+        generated[-1].write_text("new\n", encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0)
+
+    mocker.patch.object(manifest_module, "which", autospec=True, return_value="/usr/bin/nab")
+    mocker.patch.object(manifest_module.subprocess, "run", autospec=True, side_effect=run_nab)
+
+    assert run_pipx_cli(["manifest", "lock", str(manifest)])
+    assert len(generated) == 1
+    assert [lock.read_text(encoding="utf-8") for lock in locks] == ["old\n", "old\n"]
+
+
+@pytest.fixture
+def nab_writes_new_lock(mocker: MockerFixture) -> None:
+    def run_nab(command: list[str], *, check: bool, cwd: Path) -> subprocess.CompletedProcess[str]:
+        del check, cwd
+        Path(command[command.index("--output") + 1]).write_text("new\n", encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0)
+
+    mocker.patch.object(manifest_module, "which", autospec=True, return_value="/usr/bin/nab")
+    mocker.patch.object(manifest_module.subprocess, "run", autospec=True, side_effect=run_nab)
+
+
+@pytest.mark.usefixtures("pipx_temp_env", "nab_writes_new_lock")
+def test_lock_manifest_rolls_back_earlier_locks_when_a_target_cannot_be_undone(
+    write_manifest: Callable[[str], Path],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    manifest: Final[Path] = write_manifest(_TWO_LOCKS_MANIFEST)
+    (tmp_path / "pylock.black.toml").write_text("old-black\n", encoding="utf-8")
+    # a directory refuses both the swap-in and the unlink that would undo it
+    (tmp_path / "pylock.pycowsay.toml").mkdir()
+
+    assert run_pipx_cli(["manifest", "lock", str(manifest)])
+
+    assert (
+        "Cannot write manifest locks" in capsys.readouterr().err,
+        (tmp_path / "pylock.black.toml").read_text(encoding="utf-8"),
+        (tmp_path / "pylock.pycowsay.toml").is_dir(),
+    ) == (True, "old-black\n", True)
+
+
+@pytest.mark.parametrize(
+    "lock",
+    [
+        pytest.param("../outside/pylock.toml", id="parent"),
+        pytest.param("{outside}/pylock.toml", id="absolute"),
+        pytest.param("link/pylock.toml", id="symlink"),
+    ],
+)
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_lock_manifest_refuses_lock_outside_manifest_directory(
+    tmp_path: Path,
+    mocker: MockerFixture,
+    capsys: pytest.CaptureFixture[str],
+    lock: str,
+) -> None:
+    (manifest_dir := tmp_path / "manifest").mkdir()
+    (outside := tmp_path / "outside").mkdir()
+    (outside_lock := outside / "pylock.toml").write_text("old\n", encoding="utf-8")
+    (manifest_dir / "link").symlink_to(outside, target_is_directory=True)
+    (manifest := manifest_dir / "pipx.toml").write_text(
+        _manifest(tool=f'lock = "{lock.format(outside=outside.as_posix())}"\n'), encoding="utf-8"
+    )
+    mocker.patch.object(manifest_module, "which", autospec=True, return_value="/usr/bin/nab")
+    run: Final[MockType] = mocker.patch.object(manifest_module.subprocess, "run", autospec=True)
+
+    assert run_pipx_cli(["manifest", "lock", str(manifest)])
+
+    assert (
+        "must be inside the manifest directory" in capsys.readouterr().err,
+        run.called,
+        outside_lock.read_text(encoding="utf-8"),
+    ) == (True, False, "old\n")
+
+
+@pytest.mark.parametrize(
+    ("nab", "lock", "expected_error"),
+    [
+        pytest.param(None, 'lock = "pylock.toml"\n', "nab command is required", id="nab"),
+        pytest.param("/usr/bin/nab", "", "does not declare any lock files", id="lock"),
+    ],
+)
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_lock_manifest_requires_nab_and_lock(
+    write_manifest: Callable[[str], Path],
+    mocker: MockerFixture,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    nab: str | None,
+    lock: str,
+    expected_error: str,
+) -> None:
+    manifest: Final[Path] = write_manifest(_manifest("black", "black", lock))
+    mocker.patch.object(manifest_module, "which", autospec=True, return_value=nab)
+
+    assert run_pipx_cli(["manifest", "lock", str(manifest)])
+    assert expected_error in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("pipx_temp_env")
+def test_sync_manifest_invalid_requirement_hides_url_credentials(
+    write_manifest: Callable[[str], Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    package: Final[str] = "internal-tool git+https://bot:s3cr3ttok@host/repo.git"
+
+    assert run_pipx_cli(["manifest", "sync", str(write_manifest(_manifest(package, "internal")))])
+
+    err: Final[str] = capsys.readouterr().err
+    output: Final[str] = err + current_log_file().read_text(encoding="utf-8")
+    assert (redact_url_credentials(package) in " ".join(err.split()), "s3cr3ttok" in output) == (True, False)

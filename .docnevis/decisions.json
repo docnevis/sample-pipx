@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "decisions": [
+    {
+      "doc": "docs/how-to/tool-manifest.rst",
+      "kind": "incomplete",
+      "fact_type": "manifest_key",
+      "names": [
+        "expose",
+        "includedependencies",
+        "includeresourcesfrom",
+        "suffix"
+      ],
+      "block": "e64d349a577e1084",
+      "reason": "The code block is an example manifest that shows a few keys. It isn't meant to name every manifest key. The paragraph right after it already lists suffix, apps, include-dependencies, include-resources-from, expose and lock as optional keys for a tool table.",
+      "by": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "doc": "docs/reference/environment-variables.rst",
+      "kind": "incomplete",
+      "fact_type": "env_var",
+      "names": [
+        "useemoji"
+      ],
+      "block": "f96de4fab18917cd",
+      "reason": "The table lists every settable variable but lacks PIPX_OUTPUT. USE_EMOJI is already covered by the note below the table, so it stays out of the table. Left out on purpose: USE_EMOJI.",
+      "by": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "doc": "docs/reference/json-output.rst",
+      "kind": "incomplete",
+      "fact_type": "cli_command",
+      "names": [
+        "completions",
+        "ensurepath",
+        "environment",
+        "exec",
+        "help",
+        "installall",
+        "run",
+        "runpip"
+      ],
+      "block": "936bdd14d801517e",
+      "reason": "This list names only the commands that support `--output json`; it is not meant to list every pipx command. The facts don't show `--output json` support for completions, ensurepath, environment, exec, help, install-all, run or runpip, so adding them is not supported and the text is correct as it is.",
+      "by": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}
