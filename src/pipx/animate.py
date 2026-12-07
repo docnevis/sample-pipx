@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from pipx.emojis import EMOJI_SUPPORT
+from pipx.emojis import EMOJI_SUPPORT, strtobool
 
 __lazy_modules__ = ["logging", "pipx.fanout", "shutil", "threading"]
 
 import logging
+import os
 import shutil
 import sys
 from contextlib import contextmanager
@@ -36,6 +37,14 @@ if WINDOWS:
         _fields_ = (("size", ctypes.c_int), ("visible", ctypes.c_byte))
 
 
+def animation_disabled() -> bool:
+    """Whether ``PIPX_NO_ANIMATION`` turns the spinner off, for plain progress lines (as in CI logs).
+
+    :returns: whether the spinner is off.
+    """
+    return strtobool(os.getenv("PIPX_NO_ANIMATION", "0"))
+
+
 @contextmanager
 def animate(message: str, *, do_animation: bool, delay: float = 0) -> Generator[None, None, None]:
     """Show a spinner with a message while the enclosed block runs, or the message alone when there is no animation.
@@ -50,7 +59,12 @@ def animate(message: str, *, do_animation: bool, delay: float = 0) -> Generator[
         return
 
     minimum_columns: Final[int] = 16
-    if not do_animation or not STDERR_IS_TTY or shutil.get_terminal_size(fallback=(0, 0)).columns <= minimum_columns:
+    if (
+        not do_animation
+        or animation_disabled()
+        or not STDERR_IS_TTY
+        or shutil.get_terminal_size(fallback=(0, 0)).columns <= minimum_columns
+    ):
         sys.stderr.write(f"{message}...\n")
         yield
         return
