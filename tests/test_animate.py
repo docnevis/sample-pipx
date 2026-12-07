@@ -50,6 +50,22 @@ def test_delay_suppresses_output(
     assert "asdf" not in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("value", ["1", "true", "yes"])
+def test_no_animation_variable_prints_plain_lines(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    value: str,
+) -> None:
+    monkeypatch.setattr(pipx.animate, "STDERR_IS_TTY", True)
+    monkeypatch.setenv("COLUMNS", "80")
+    monkeypatch.setenv("PIPX_NO_ANIMATION", value)
+
+    with pipx.animate.animate("asdf", do_animation=True):
+        pass
+
+    assert capsys.readouterr().err == "asdf...\n"
+
+
 @pytest.mark.parametrize(
     ("cursor_control", "escape_sequence"),
     [pytest.param(hide_cursor, "\033[?25l", id="hide"), pytest.param(show_cursor, "\033[?25h", id="show")],
