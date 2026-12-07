@@ -23,10 +23,10 @@
       "names": [
         "useemoji"
       ],
-      "block": "f96de4fab18917cd",
-      "reason": "The table lists every settable variable but lacks PIPX_OUTPUT. USE_EMOJI is already covered by the note below the table, so it stays out of the table. Left out on purpose: USE_EMOJI.",
+      "block": "3143d22c4fa3c35a",
+      "reason": "The 'Settable variables' table is meant to list every settable variable. PIPX_NO_ANIMATION is missing, so I add a row for it, using the code: strtobool on PIPX_NO_ANIMATION, default \"0\", turns off the spinner. USE_EMOJI is covered on purpose by the note after the table, so I leave it out of the table. Left out on purpose: USE_EMOJI.",
       "by": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-07"
     },
     {
       "doc": "docs/reference/json-output.rst",

@@ -64,6 +64,9 @@ instead:
     - - ``PIPX_USE_EMOJI``
       - Set to ``1``, ``y``, ``yes``, ``t``, ``true``, or ``on`` (case-insensitive) to force emoji output; any other
         value disables it. Default: enabled when the stderr encoding supports the emoji glyphs.
+    - - ``PIPX_NO_ANIMATION``
+      - Set to a truthy value to turn off the progress animation (spinner) and print plain progress lines instead.
+        Default: unset.
     - - ``PIPX_MAX_LOGS``
       - Number of command logs to keep in the log directory, counting the current command's; `pip
         <https://pip.pypa.io>`_ and ``uv`` error logs share a separate limit of the same size. ``0`` acts like ``1``.

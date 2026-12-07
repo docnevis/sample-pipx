@@ -5,32 +5,33 @@
   {"file": "src/pipx/backends/registry.py", "type": "env_var#fields", "key": "85135dac3ccc7e4d", "facts": [
    {"name": "pipxdefaultbackend", "fields": {"default": "none", "description": "Sets the backend pipx uses to install tools when no backend is given on the command line or in existing environment metadata.", "kind": "settable"}}
   ]},
-  {"file": "src/pipx/commands/environment.py", "type": "env_var#fields", "key": "6f02b447b1223818", "facts": [
-   {"name": "pipxbackendsource", "fields": {"description": "Source that the backend choice came from.", "kind": "derived"}},
-   {"name": "pipxbindir", "fields": {"description": "Directory where pipx places symlinks to installed application executables.", "kind": "settable"}},
-   {"name": "pipxcompletiondir", "fields": {"description": "Directory where pipx places shell completion scripts.", "kind": "settable"}},
-   {"name": "pipxcooldown", "fields": {"description": "Cooldown period applied before newly released package versions are installed.", "kind": "settable"}},
-   {"name": "pipxdefaultbackend", "fields": {"description": "Backend used to install packages by default.", "kind": "settable"}},
-   {"name": "pipxdefaultpython", "fields": {"description": "Python interpreter used to create virtual environments by default.", "kind": "settable"}},
-   {"name": "pipxfetchmissingpython", "fields": {"description": "Whether pipx fetches a missing Python interpreter automatically.", "kind": "settable"}},
-   {"name": "pipxfetchpython", "fields": {"description": "Whether pipx fetches a Python interpreter when one is requested.", "kind": "settable"}},
-   {"name": "pipxglobalbindir", "fields": {"description": "Directory for executable symlinks in global mode.", "kind": "settable"}},
-   {"name": "pipxglobalcompletiondir", "fields": {"description": "Directory for shell completion scripts in global mode.", "kind": "settable"}},
-   {"name": "pipxglobalhome", "fields": {"description": "Directory where pipx stores its data in global mode.", "kind": "settable"}},
-   {"name": "pipxglobalmandir", "fields": {"description": "Directory for man pages in global mode.", "kind": "settable"}},
-   {"name": "pipxhome", "fields": {"description": "Directory where pipx stores its data and virtual environments.", "kind": "settable"}},
-   {"name": "pipxlocalvenvs", "fields": {"description": "Directory containing the virtual environments pipx manages.", "kind": "derived"}},
-   {"name": "pipxlogdir", "fields": {"description": "Directory where pipx writes its log files.", "kind": "derived"}},
-   {"name": "pipxmandir", "fields": {"description": "Directory where pipx places installed man pages.", "kind": "settable"}},
-   {"name": "pipxmaxlogs", "fields": {"description": "Maximum number of log files pipx keeps.", "kind": "settable"}},
-   {"name": "pipxoutput", "fields": {"description": "Controls the format of pipx's output.", "kind": "settable"}},
-   {"name": "pipxresolvedbackend", "fields": {"description": "Name of the backend pipx resolved to use.", "kind": "derived"}},
-   {"name": "pipxsharedlibs", "fields": {"description": "Directory holding the shared virtual environment used for pipx's own dependencies.", "kind": "settable"}},
-   {"name": "pipxstandalonepythoncachedir", "fields": {"description": "Cache directory for downloaded standalone Python builds.", "kind": "derived"}},
-   {"name": "pipxtrashdir", "fields": {"description": "Directory where removed items are kept.", "kind": "derived"}},
-   {"name": "pipxuseemoji", "fields": {"description": "Whether pipx uses emoji in its output.", "kind": "settable"}},
-   {"name": "pipxuvbinary", "fields": {"description": "Path to the uv binary pipx uses.", "kind": "derived"}},
-   {"name": "pipxvenvcachedir", "fields": {"description": "Cache directory for virtual environments.", "kind": "derived"}}
+  {"file": "src/pipx/commands/environment.py", "type": "env_var#fields", "key": "eab55d6473f36327", "facts": [
+   {"name": "pipxbackendsource", "fields": {"description": "Reports where the resolved backend setting came from.", "kind": "derived"}},
+   {"name": "pipxbindir", "fields": {"description": "Sets the directory where pipx places symlinks to installed application executables.", "kind": "settable"}},
+   {"name": "pipxcompletiondir", "fields": {"description": "Sets the directory where pipx installs shell completion scripts.", "kind": "settable"}},
+   {"name": "pipxcooldown", "fields": {"description": "Sets a cooldown period that delays the use of newly released package versions.", "kind": "settable"}},
+   {"name": "pipxdefaultbackend", "fields": {"description": "Sets the backend pipx uses by default to install packages.", "kind": "settable"}},
+   {"name": "pipxdefaultpython", "fields": {"description": "Sets the Python interpreter pipx uses by default to create virtual environments.", "kind": "settable"}},
+   {"name": "pipxfetchmissingpython", "fields": {"description": "Controls whether pipx downloads a missing Python interpreter when one is needed.", "kind": "settable"}},
+   {"name": "pipxfetchpython", "fields": {"description": "Controls whether pipx fetches a standalone Python to use when none is available.", "kind": "settable"}},
+   {"name": "pipxglobalbindir", "fields": {"description": "Sets the directory for application executables in global mode.", "kind": "settable"}},
+   {"name": "pipxglobalcompletiondir", "fields": {"description": "Sets the shell completion directory used in global mode.", "kind": "settable"}},
+   {"name": "pipxglobalhome", "fields": {"description": "Sets the home directory pipx uses in global mode.", "kind": "settable"}},
+   {"name": "pipxglobalmandir", "fields": {"description": "Sets the man page directory used in global mode.", "kind": "settable"}},
+   {"name": "pipxhome", "fields": {"description": "Sets the directory where pipx keeps its home data and virtual environments.", "kind": "settable"}},
+   {"name": "pipxlocalvenvs", "fields": {"description": "Reports the directory where pipx stores its installed virtual environments.", "kind": "derived"}},
+   {"name": "pipxlogdir", "fields": {"description": "Reports the directory where pipx writes its log files.", "kind": "derived"}},
+   {"name": "pipxmandir", "fields": {"description": "Sets the directory where pipx installs man pages.", "kind": "settable"}},
+   {"name": "pipxmaxlogs", "fields": {"description": "Sets the maximum number of log files pipx keeps.", "kind": "settable"}},
+   {"name": "pipxnoanimation", "fields": {"description": "Disables the progress animation in pipx's terminal output when set.", "kind": "settable"}},
+   {"name": "pipxoutput", "fields": {"description": "Sets the output format pipx uses for its results.", "kind": "settable"}},
+   {"name": "pipxresolvedbackend", "fields": {"description": "Reports the backend pipx resolved to use.", "kind": "derived"}},
+   {"name": "pipxsharedlibs", "fields": {"description": "Sets the directory holding the shared virtual environment used for pipx's own libraries.", "kind": "settable"}},
+   {"name": "pipxstandalonepythoncachedir", "fields": {"description": "Reports the directory where pipx caches downloaded standalone Python builds.", "kind": "derived"}},
+   {"name": "pipxtrashdir", "fields": {"description": "Reports the directory where pipx moves removed environments.", "kind": "derived"}},
+   {"name": "pipxuseemoji", "fields": {"description": "Controls whether pipx prints emoji in its output.", "kind": "settable"}},
+   {"name": "pipxuvbinary", "fields": {"description": "Reports the path to the uv binary pipx found, or an empty string when none is found.", "kind": "derived"}},
+   {"name": "pipxvenvcachedir", "fields": {"description": "Reports the directory pipx uses to cache virtual environments.", "kind": "derived"}}
   ]},
   {"file": "src/pipx/commands/manifest.py", "type": "manifest_key#fields", "key": "d409ed017941b935", "facts": [
    {"name": "apps", "fields": {"description": "Unique names of the apps the tool is expected to provide.", "table": "tool entry (tool.pipx.tools.<name>)", "type": "array of non-empty strings"}},
@@ -307,6 +308,7 @@
   {"type": "env_var", "name": "PIPX_LOG_DIR", "window": "3b3504c386d55400", "fields": {"default": "$PIPX_HOME/logs", "description": "Reports the directory where pipx writes its log files.", "kind": "derived"}},
   {"type": "env_var", "name": "PIPX_MAN_DIR", "window": "b333c0b08def6318", "fields": {"default": "~/.local/share/man", "description": "Sets the directory where pipx places man pages of installed applications.", "kind": "settable"}},
   {"type": "env_var", "name": "PIPX_MAX_LOGS", "window": "d7b6f9a2cec84f1a", "fields": {"default": "none", "description": "Sets the maximum number of log files pipx keeps.", "kind": "settable"}},
+  {"type": "env_var", "name": "PIPX_NO_ANIMATION", "window": "4cd1d09fd3f97d2f", "fields": {"default": "", "description": "Disables the progress animation in pipx's terminal output when set.", "kind": "settable"}},
   {"type": "env_var", "name": "PIPX_OUTPUT", "window": "5f0d29df73fc7b5b", "fields": {"default": "", "description": "Controls the format of pipx's output.", "kind": "settable"}},
   {"type": "env_var", "name": "PIPX_RESOLVED_BACKEND", "window": "ba955656e473c4fb", "fields": {"default": "n/a", "description": "Reports the package backend pipx resolved to use.", "kind": "derived"}},
   {"type": "env_var", "name": "PIPX_SHARED_LIBS", "window": "3f331263a5aef07a", "fields": {"default": "$PIPX_HOME/shared", "description": "Sets the directory holding the shared pip and libraries pipx uses for its own environment.", "kind": "settable"}},
@@ -456,14 +458,16 @@
    {"line": 233, "names": ["--python"], "quote": "install black --python=python3.11`` where ``pyenv`` installed ``python3.11``."},
    {"line": 248, "names": ["--verbose"], "quote": "- pipx lets you see each command it runs by passing ``--verbose``."}
   ]},
-  {"doc": "docs/explanation/comparisons.rst", "type": "env_var", "key": "93e078f9e6076ecb", "lines": [
+  {"doc": "docs/explanation/comparisons.rst", "type": "env_var", "key": "07b3542b3a459320", "lines": [
    {"line": 45, "names": ["PIPX_HOME"], "quote": "- ``$PIPX_HOME/venvs/<name>`` (``PIPX_HOME``)"},
    {"line": 48, "names": ["PIPX_BIN_DIR"], "quote": "- ``$PIPX_BIN_DIR`` (default ``~/.local/bin``)"},
    {"line": 51, "names": ["PIPX_MAN_DIR"], "quote": "- ``$PIPX_MAN_DIR`` (default ``~/.local/share/man``)"},
    {"line": 54, "names": ["PIPX_HOME"], "quote": "- ``$PIPX_HOME/shared`` (pip backend only)"},
    {"line": 57, "names": ["PIPX_HOME"], "quote": "- ``pipx cache dir`` (platform cache dir, or ``$PIPX_HOME/.cache`` when ``PIPX_HOME`` is set; TTL 14 days, pip"},
-   {"line": 61, "names": ["PIPX_FETCH_PYTHON"], "quote": "- ``$PIPX_HOME/py`` (``PIPX_FETCH_PYTHON``)"},
+   {"line": 61, "names": ["PIPX_FETCH_PYTHON", "PIPX_HOME"], "quote": "- ``$PIPX_HOME/py`` (``PIPX_FETCH_PYTHON``)"},
+   {"line": 64, "names": ["PIPX_GLOBAL_*"], "quote": "- ``--global``, ``PIPX_GLOBAL_*``"},
    {"line": 67, "names": ["PIPX_BIN_DIR"], "quote": "``PIPX_BIN_DIR`` and ``UV_TOOL_BIN_DIR`` both default to ``~/.local/bin`` on Unix, so installing the same tool with both"},
+   {"line": 154, "names": ["PIPX_GLOBAL_*"], "quote": "- ``--global`` and the ``PIPX_GLOBAL_*`` variables drive a system-wide install."},
    {"line": 155, "names": ["PIPX_MAN_DIR"], "quote": "- Manual pages get symlinked under ``$PIPX_MAN_DIR``."},
    {"line": 186, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "pass ``--python`` or set ``PIPX_DEFAULT_PYTHON``."}
   ]},
@@ -494,7 +498,7 @@
    {"line": 215, "names": ["--fetch-python", "--python"], "quote": "S[\"--python VALUE\"] --> AL{\"--fetch-python<br/>=always?\"}"},
    {"line": 225, "names": ["--fetch-python"], "quote": "E{\"--fetch-python<br/>=missing?\"}"}
   ]},
-  {"doc": "docs/explanation/how-pipx-works.rst", "type": "env_var", "key": "9aa1deb738a69f7a", "lines": [
+  {"doc": "docs/explanation/how-pipx-works.rst", "type": "env_var", "key": "08cfaba6719db24b", "lines": [
    {"line": 17, "names": ["PIPX_HOME"], "quote": "``pipx install PACKAGE`` creates an isolated virtual environment under ``PIPX_HOME`` (for example"},
    {"line": 34, "names": ["PIPX_BIN_DIR"], "quote": "- console and GUI scripts, into ``PIPX_BIN_DIR`` (default ``~/.local/bin``), for example"},
    {"line": 36, "names": ["PIPX_MAN_DIR"], "quote": "- manual pages, into ``PIPX_MAN_DIR`` (default ``~/.local/share/man/man[1-9]``);"},
@@ -519,7 +523,7 @@
    {"line": 56, "names": ["--cooldown"], "quote": "contract. Backend arguments carry controls specific to ``pip`` or ``uv``. ``--cooldown DAYS`` maps one pipx release-age"},
    {"line": 65, "names": ["--cooldown"], "quote": "time, because it states what the machine wants now rather than what an older install happened to use; ``--cooldown``"}
   ]},
-  {"doc": "docs/explanation/scope.rst", "type": "env_var", "key": "ec814a307a91b5bc", "lines": [
+  {"doc": "docs/explanation/scope.rst", "type": "env_var", "key": "c5d85d7fe9e65190", "lines": [
    {"line": 59, "names": ["PIPX_COOLDOWN"], "quote": "A release-age policy describes the machine, not one command, so ``PIPX_COOLDOWN`` supplies the default and no"}
   ]},
   {"doc": "docs/how-to/configure-paths.rst", "type": "cli_command", "key": "6dd49bdf432dca8d", "lines": [
@@ -562,7 +566,7 @@
    {"line": 176, "names": ["--value"], "quote": "$ pipx environment --value PIPX_HOME"},
    {"line": 177, "names": ["--value"], "quote": "$ pipx environment --value PIPX_BIN_DIR"}
   ]},
-  {"doc": "docs/how-to/configure-paths.rst", "type": "env_var", "key": "0b8f29829020596e", "lines": [
+  {"doc": "docs/how-to/configure-paths.rst", "type": "env_var", "key": "5794e71eb5e2580e", "lines": [
    {"line": 17, "names": ["PIPX_HOME"], "quote": "H1[\"PIPX_HOME<br/>~/.local/share/pipx<br/>(venvs, shared libs)\"]"},
    {"line": 18, "names": ["PIPX_BIN_DIR"], "quote": "B1[\"PIPX_BIN_DIR<br/>~/.local/bin<br/>(app links)\"]"},
    {"line": 19, "names": ["PIPX_MAN_DIR"], "quote": "M1[\"PIPX_MAN_DIR<br/>~/.local/share/man<br/>(man page links)\"]"},
@@ -576,7 +580,7 @@
    {"line": 51, "names": ["PIPX_MAN_DIR"], "quote": "- - ``PIPX_MAN_DIR``"},
    {"line": 54, "names": ["PIPX_COMPLETION_DIR"], "quote": "- - ``PIPX_COMPLETION_DIR``"},
    {"line": 58, "names": ["PIPX_HOME"], "quote": "The default ``PIPX_HOME`` is typically ``~/.local/share/pipx`` on Linux, ``~/Library/Application Support/pipx`` on"},
-   {"line": 117, "names": ["PIPX_GLOBAL_BIN_DIR"], "quote": "Override them with ``PIPX_GLOBAL_BIN_DIR``, ``PIPX_GLOBAL_MAN_DIR``, ``PIPX_GLOBAL_COMPLETION_DIR``, and ``PIPX_GLOBAL_HOME``."},
+   {"line": 117, "names": ["PIPX_GLOBAL_BIN_DIR"], "quote": "for shell completions, and ``/opt/pipx`` for environments. Override them with ``PIPX_GLOBAL_BIN_DIR``,"},
    {"line": 118, "names": ["PIPX_GLOBAL_COMPLETION_DIR", "PIPX_GLOBAL_HOME", "PIPX_GLOBAL_MAN_DIR"], "quote": "``PIPX_GLOBAL_MAN_DIR``, ``PIPX_GLOBAL_COMPLETION_DIR``, and ``PIPX_GLOBAL_HOME``."},
    {"line": 125, "names": ["PIPX_GLOBAL_HOME"], "quote": "When you install pipx itself with ``--global`` and override ``PIPX_GLOBAL_HOME``, set the override for every user (for"},
    {"line": 133, "names": ["PIPX_BIN_DIR", "PIPX_HOME", "PIPX_MAN_DIR"], "quote": "$ sudo PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin PIPX_MAN_DIR=/usr/local/share/man pipx install <PACKAGE>"},
@@ -605,8 +609,8 @@
    {"line": 74, "names": ["--value"], "quote": "$ pipx environment --value PIPX_COOLDOWN"},
    {"line": 76, "names": ["--output"], "quote": "$ pipx list --output json | jq '.venvs.httpie.metadata.main_package.cooldown_days'"}
   ]},
-  {"doc": "docs/how-to/dependency-cooldown.rst", "type": "env_var", "key": "b3d1d5435ec5b2f2", "lines": [
-   {"line": 25, "names": ["PIPX_COOLDOWN"], "quote": "only ``--cooldown`` and ``PIPX_COOLDOWN`` do, and ``pipx upgrade-shared`` ignores both."},
+  {"doc": "docs/how-to/dependency-cooldown.rst", "type": "env_var", "key": "4bb02260f3c63ec5", "lines": [
+   {"line": 25, "names": ["PIPX_COOLDOWN"], "quote": "does not apply here: only ``--cooldown`` and ``PIPX_COOLDOWN`` do, and ``pipx upgrade-shared`` ignores both."},
    {"line": 31, "names": ["PIPX_COOLDOWN"], "quote": "Export ``PIPX_COOLDOWN`` so every one of those commands picks it up:"},
    {"line": 35, "names": ["PIPX_COOLDOWN"], "quote": "$ export PIPX_COOLDOWN=7"},
    {"line": 57, "names": ["PIPX_COOLDOWN"], "quote": "- ``PIPX_COOLDOWN``"},
@@ -710,7 +714,7 @@
    {"line": 188, "names": ["--global"], "quote": "$ sudo pipx install --global pycowsay"},
    {"line": 231, "names": ["--version"], "quote": "$ pipx --version"}
   ]},
-  {"doc": "docs/how-to/install-pipx.rst", "type": "env_var", "key": "a5a8938f2af99dcc", "lines": []},
+  {"doc": "docs/how-to/install-pipx.rst", "type": "env_var", "key": "964a8cc7f22d833c", "lines": []},
   {"doc": "docs/how-to/manage-installed-apps.rst", "type": "cli_command", "key": "a759634c2aeb3563", "lines": [
    {"line": 13, "names": ["list"], "quote": "$ pipx list"},
    {"line": 18, "names": ["list"], "quote": "- ``pipx list --short`` prints environment names and package versions. Names include any suffix, such as ``black@22``."},
@@ -755,7 +759,7 @@
    {"line": 134, "names": ["--skip"], "quote": "interpreter and ``--skip PKG ...`` to exclude environments."},
    {"line": 138, "names": ["--verbose"], "quote": "expose, failed environments and credential prompts work as described for ``upgrade-all`` above. Pass ``--verbose`` to"}
   ]},
-  {"doc": "docs/how-to/move-installation.rst", "type": "env_var", "key": "8d54a842b2dac975", "lines": [
+  {"doc": "docs/how-to/move-installation.rst", "type": "env_var", "key": "083495e7da01df29", "lines": [
    {"line": 23, "names": ["PIPX_VENV_CACHEDIR"], "quote": "cache_dir=$(pipx environment --value PIPX_VENV_CACHEDIR)"},
    {"line": 24, "names": ["PIPX_LOG_DIR"], "quote": "logs_dir=$(pipx environment --value PIPX_LOG_DIR)"},
    {"line": 25, "names": ["PIPX_TRASH_DIR"], "quote": "trash_dir=$(pipx environment --value PIPX_TRASH_DIR)"},
@@ -860,12 +864,12 @@
    {"line": 90, "names": ["--output"], "quote": "The command exits with an error if any upgrade fails. Use ``--output json`` to read the failures alongside the"},
    {"line": 96, "names": ["--fetch-python"], "quote": "``--fetch-python=missing`` / ``PIPX_FETCH_PYTHON=missing``. pipx errors if you set both"}
   ]},
-  {"doc": "docs/how-to/standalone-python.rst", "type": "env_var", "key": "8098db35eb904da6", "lines": [
+  {"doc": "docs/how-to/standalone-python.rst", "type": "env_var", "key": "0f183573b8313829", "lines": [
    {"line": 15, "names": ["PIPX_FETCH_PYTHON"], "quote": "``--fetch-python`` (or ``PIPX_FETCH_PYTHON``) sets the policy. Without ``--python``, pipx first looks for a local"},
    {"line": 67, "names": ["PIPX_FETCH_PYTHON"], "quote": "$ export PIPX_FETCH_PYTHON=missing"},
    {"line": 95, "names": ["PIPX_FETCH_MISSING_PYTHON"], "quote": "``--fetch-missing-python`` and ``PIPX_FETCH_MISSING_PYTHON`` still work but are deprecated aliases for"},
    {"line": 96, "names": ["PIPX_FETCH_MISSING_PYTHON", "PIPX_FETCH_PYTHON"], "quote": "``--fetch-python=missing`` / ``PIPX_FETCH_PYTHON=missing``. pipx errors if you set both"},
-   {"line": 97, "names": ["PIPX_FETCH_PYTHON"], "quote": "``PIPX_FETCH_MISSING_PYTHON`` and ``PIPX_FETCH_PYTHON``."}
+   {"line": 97, "names": ["PIPX_FETCH_MISSING_PYTHON", "PIPX_FETCH_PYTHON"], "quote": "``PIPX_FETCH_MISSING_PYTHON`` and ``PIPX_FETCH_PYTHON``."}
   ]},
   {"doc": "docs/how-to/tool-manifest.rst", "type": "cli_command", "key": "1995506d77d1ee07", "lines": [
    {"line": 5, "names": ["manifest"], "quote": "Declare a set of pipx tools in one file and install, upgrade, or prune them as a unit with ``pipx manifest``."},
@@ -980,19 +984,19 @@
    {"line": 246, "names": ["--suffix"], "quote": "pipx 1.17.14 and earlier put ``--suffix`` before the last dot of an app name, so ``pipx install pip --suffix=_old``"},
    {"line": 258, "names": ["--global"], "quote": "user cannot create one, pipx exits with this error and names the directory. With ``--global`` the defaults sit under"}
   ]},
-  {"doc": "docs/how-to/troubleshoot.rst", "type": "env_var", "key": "638c7c00393c6243", "lines": [
+  {"doc": "docs/how-to/troubleshoot.rst", "type": "env_var", "key": "1f9e3cfe396a0824", "lines": [
    {"line": 18, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "$ pipx environment --value PIPX_DEFAULT_PYTHON"},
    {"line": 167, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "pipx detects shared environments created with Python older than 3.10 and rebuilds them. If ``PIPX_DEFAULT_PYTHON`` still"},
    {"line": 186, "names": ["PIPX_VENV_CACHEDIR"], "quote": "Clearing pipx's venv cache (``pipx environment --value PIPX_VENV_CACHEDIR``) or the cache for a different interpreter"},
    {"line": 190, "names": ["PIPX_UV_BINARY"], "quote": "the binary pipx uses (``pipx environment --value PIPX_UV_BINARY``):"},
    {"line": 201, "names": ["PIPX_LOG_DIR"], "quote": "pipx writes a verbose log for every command to ``pipx environment --value PIPX_LOG_DIR``. By default that is"},
-   {"line": 203, "names": ["PIPX_HOME"], "quote": "on Windows, or ``$PIPX_HOME/logs`` when ``PIPX_HOME`` is set. When that directory is"},
+   {"line": 204, "names": ["PIPX_HOME"], "quote": "not writable, pipx falls back to the platform user log directory. A command that fails while pip or uv runs also writes"},
    {"line": 212, "names": ["PIPX_MAX_LOGS"], "quote": "Set ``PIPX_MAX_LOGS`` to change both limits. ``0`` acts like ``1``: the latest command's log stays, because a failing"},
-   {"line": 260, "names": ["PIPX_BIN_DIR", "PIPX_HOME", "PIPX_MAN_DIR"], "quote": "system directories, point ``PIPX_HOME``, ``PIPX_BIN_DIR``, and ``PIPX_MAN_DIR`` (or their ``PIPX_GLOBAL_*``"},
-   {"line": 286, "names": ["PIPX_BIN_DIR", "PIPX_HOME"], "quote": "at ``PIPX_BIN_DIR`` (``~/.local/bin`` by default, no space), or set ``PIPX_HOME`` to a path without spaces."},
+   {"line": 260, "names": ["PIPX_BIN_DIR", "PIPX_MAN_DIR"], "quote": "system directories, point ``PIPX_HOME``, ``PIPX_BIN_DIR``, and ``PIPX_MAN_DIR`` (or their ``PIPX_GLOBAL_*``"},
+   {"line": 285, "names": ["PIPX_BIN_DIR"], "quote": "Point your shebang at ``PIPX_BIN_DIR`` (``~/.local/bin`` by default, no space), or set ``PIPX_HOME`` to a path without spaces."},
+   {"line": 286, "names": ["PIPX_HOME"], "quote": "at ``PIPX_BIN_DIR`` (``~/.local/bin`` by default, no space), or set ``PIPX_HOME`` to a path without spaces."},
    {"line": 314, "names": ["PIPX_HOME"], "quote": "pipx after 1.16.0 places ``PIPX_HOME`` and the data, cache, and log directories in the platform locations"},
-   {"line": 315, "names": ["PIPX_HOME"], "quote": "`platformdirs <https://pypi.org/project/platformdirs/>`_ reports. Earlier versions defaulted ``PIPX_HOME`` to"},
-   {"line": 318, "names": ["PIPX_HOME"], "quote": "disposable. Setting ``PIPX_HOME`` yourself keeps them inside it."}
+   {"line": 317, "names": ["PIPX_HOME"], "quote": "logs still move to the platform cache and log directories even when pipx falls back to an older home, because both are"}
   ]},
   {"doc": "docs/how-to/upgrade-pipx.rst", "type": "cli_command", "key": "94f952f8641c7dad", "lines": [
    {"line": 44, "names": ["upgrade"], "quote": "$ pipx upgrade pipx"},
@@ -1044,7 +1048,7 @@
    {"line": 87, "names": ["--backend"], "quote": "(``-i``), so uv decides which flags it accepts. Use ``--backend pip`` when you need a pip-only flag. See"},
    {"line": 96, "names": ["--short"], "quote": "$ pipx list --short"}
   ]},
-  {"doc": "docs/how-to/use-private-index.rst", "type": "env_var", "key": "24a99a4c45e03a00", "lines": []},
+  {"doc": "docs/how-to/use-private-index.rst", "type": "env_var", "key": "cf4ca1178ea151bc", "lines": []},
   {"doc": "docs/how-to/use-uv-backend.rst", "type": "cli_command", "key": "a371b87bcdcd072a", "lines": [
    {"line": 18, "names": ["install"], "quote": "$ pipx install pipx[uv]"},
    {"line": 53, "names": ["install"], "quote": "$ pipx install black --backend pip"},
@@ -1087,14 +1091,13 @@
    {"line": 106, "names": ["--spec"], "quote": "``pipx run --spec <spec> <normalized-name>`` to keep uv's cache when the package declares a matching console script."},
    {"line": 126, "names": ["--value"], "quote": "$ pipx environment --value PIPX_RESOLVED_BACKEND"}
   ]},
-  {"doc": "docs/how-to/use-uv-backend.rst", "type": "env_var", "key": "53ba0fef9e450b02", "lines": [
+  {"doc": "docs/how-to/use-uv-backend.rst", "type": "env_var", "key": "44bc370298e80953", "lines": [
    {"line": 23, "names": ["PIPX_DEFAULT_BACKEND"], "quote": "``PIPX_DEFAULT_BACKEND=uv``, or a venv that recorded uv) with an older uv fails and asks you to upgrade it."},
-   {"line": 34, "names": ["PIPX_DEFAULT_BACKEND"], "quote": "CLI -->|no| ENV{\"PIPX_DEFAULT_BACKEND set?\"}"},
+   {"line": 34, "names": ["PIPX_DEFAULT_BACKEND"], "quote": "ENV{\"PIPX_DEFAULT_BACKEND set?\"}"},
    {"line": 55, "names": ["PIPX_DEFAULT_BACKEND"], "quote": "$ PIPX_DEFAULT_BACKEND=uv pipx install ruff"},
    {"line": 56, "names": ["PIPX_RESOLVED_BACKEND"], "quote": "$ pipx environment --value PIPX_RESOLVED_BACKEND"},
    {"line": 73, "names": ["PIPX_COOLDOWN"], "quote": "- ``--cooldown DAYS`` (or ``PIPX_COOLDOWN``) maps to uv's ``--exclude-newer P{DAYS}D``. See :doc:`Dependency cooldown"},
-   {"line": 77, "names": ["PIPX_HOME"], "quote": "``UV_PROJECT`` (``--project`` for ``uv run --script``) to ``PIPX_HOME``, replacing any"},
-   {"line": 79, "names": ["PIPX_HOME"], "quote": "``PIPX_HOME`` and each of its parents up to the filesystem root."},
+   {"line": 77, "names": ["PIPX_HOME"], "quote": "pipx sets ``UV_PROJECT`` (``--project`` for ``uv run --script``) to ``PIPX_HOME``, replacing any"},
    {"line": 80, "names": ["PIPX_HOME"], "quote": "- With the default ``PIPX_HOME`` under your home directory, the parents uv searches for project config belong to you"},
    {"line": 81, "names": ["PIPX_GLOBAL_HOME", "PIPX_HOME"], "quote": "or to root. If ``PIPX_HOME`` (or ``PIPX_GLOBAL_HOME``) sits below a directory other accounts can write, such as"},
    {"line": 114, "names": ["PIPX_VENV_CACHEDIR"], "quote": "Under the uv backend, ``pipx run APP`` caches in ``UV_CACHE_DIR`` instead of ``PIPX_VENV_CACHEDIR``, while"},
@@ -1139,7 +1142,7 @@
   {"doc": "docs/man/pipx.1.rst", "type": "cli_flag", "key": "6350504ccda60596", "lines": [
    {"line": 127, "names": ["--version"], "quote": "**--version**"}
   ]},
-  {"doc": "docs/man/pipx.1.rst", "type": "env_var", "key": "25c7752c93b6e42d", "lines": [
+  {"doc": "docs/man/pipx.1.rst", "type": "env_var", "key": "c27ea59e4b0d75a3", "lines": [
    {"line": 133, "names": ["PIPX_HOME"], "quote": "**PIPX_HOME**"},
    {"line": 136, "names": ["PIPX_BIN_DIR"], "quote": "**PIPX_BIN_DIR**"},
    {"line": 139, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "**PIPX_DEFAULT_PYTHON**"},
@@ -1147,70 +1150,70 @@
   ]},
   {"doc": "docs/reference/cli.rst", "type": "cli_command", "key": "2e17eec8b3a7f38a", "lines": []},
   {"doc": "docs/reference/cli.rst", "type": "cli_flag", "key": "ef80e086cbe58a95", "lines": []},
-  {"doc": "docs/reference/environment-variables.rst", "type": "cli_command", "key": "34a6c80b567a3407", "lines": [
+  {"doc": "docs/reference/environment-variables.rst", "type": "cli_command", "key": "3f64cb50ea2d9b50", "lines": [
    {"line": 6, "names": ["environment"], "quote": "environment`` to print each variable as set in your environment, followed by the values pipx derives from them."},
    {"line": 8, "names": ["environment"], "quote": "With ``pipx environment --value VARIABLE`` (or ``-V``), pipx prints the value it computes for a variable that the full"},
    {"line": 16, "names": ["environment"], "quote": "``pipx environment --global --value PIPX_BIN_DIR`` (``--global`` does not exist on Windows)."},
    {"line": 55, "names": ["install"], "quote": "Default for ``--cooldown``: ignore index artifacts uploaded fewer than this many days ago, on ``install``,"},
    {"line": 56, "names": ["inject", "install-all", "run", "upgrade", "upgrade-all"], "quote": "``install-all``, ``inject``, ``upgrade``, ``upgrade-all`` and ``run``. An explicit ``--cooldown`` wins, and"},
-   {"line": 107, "names": ["environment"], "quote": "``pipx environment`` also reports the following values. pipx computes them from the settable variables and the"},
-   {"line": 123, "names": ["run"], "quote": "- Cache directory for ``pipx run`` environments."}
+   {"line": 110, "names": ["environment"], "quote": "``pipx environment`` also reports the following values. pipx computes them from the settable variables and the"},
+   {"line": 126, "names": ["run"], "quote": "- Cache directory for ``pipx run`` environments."}
   ]},
-  {"doc": "docs/reference/environment-variables.rst", "type": "cli_flag", "key": "33d45cb51b9fb786", "lines": [
-   {"line": 8, "names": ["--value", "-V"], "quote": "With ``pipx environment --value VARIABLE`` (or ``-V``), pipx prints the value it computes for a variable that the full"},
+  {"doc": "docs/reference/environment-variables.rst", "type": "cli_flag", "key": "912e398ab12797ed", "lines": [
+   {"line": 8, "names": ["--value"], "quote": "With ``pipx environment --value VARIABLE`` (or ``-V``), pipx prints the value it computes for a variable that the full"},
    {"line": 15, "names": ["--global"], "quote": "- for a ``PIPX_GLOBAL_*`` path outside Windows, add ``--global`` and query the name without ``GLOBAL_``, for example"},
    {"line": 16, "names": ["--global", "--value"], "quote": "``pipx environment --global --value PIPX_BIN_DIR`` (``--global`` does not exist on Windows)."},
-   {"line": 38, "names": ["--global"], "quote": "- Root directory for global (``--global``) virtual environments. Default: ``/opt/pipx``."},
-   {"line": 46, "names": ["--global"], "quote": "- Override the shared libraries directory. pipx ignores it with ``--global``. Default: ``$PIPX_HOME/shared``."},
-   {"line": 48, "names": ["--python"], "quote": "- Python interpreter used when ``--python`` is not passed: a path, or a command name (``python3.12``) or version"},
-   {"line": 55, "names": ["--cooldown"], "quote": "- Default for ``--cooldown``: ignore index artifacts uploaded fewer than this many days ago, on ``install``,"},
+   {"line": 38, "names": ["--global"], "quote": "Root directory for global (``--global``) virtual environments. Default: ``/opt/pipx``."},
+   {"line": 46, "names": ["--global"], "quote": "Override the shared libraries directory. pipx ignores it with ``--global``. Default: ``$PIPX_HOME/shared``."},
+   {"line": 48, "names": ["--python"], "quote": "Python interpreter used when ``--python`` is not passed: a path, or a command name (``python3.12``) or version"},
+   {"line": 55, "names": ["--cooldown"], "quote": "Default for ``--cooldown``: ignore index artifacts uploaded fewer than this many days ago, on ``install``,"},
    {"line": 56, "names": ["--cooldown"], "quote": "``install-all``, ``inject``, ``upgrade``, ``upgrade-all`` and ``run``. An explicit ``--cooldown`` wins, and"},
-   {"line": 57, "names": ["--cooldown"], "quote": "``--cooldown 0`` opts a single command out. A locked install ignores it. Default: unset."},
-   {"line": 96, "names": ["--global"], "quote": "A pipx installed with ``--global`` lives in the global home (``PIPX_GLOBAL_HOME``, ``/opt/pipx`` by default) and"},
-   {"line": 97, "names": ["--global"], "quote": "recovers only ``PIPX_DEFAULT_PYTHON``: without ``--global`` it uses the per-user defaults, with ``--global`` the global"}
+   {"line": 99, "names": ["--global"], "quote": "A pipx installed with ``--global`` lives in the global home (``PIPX_GLOBAL_HOME``, ``/opt/pipx`` by default) and"},
+   {"line": 100, "names": ["--global"], "quote": "``PIPX_DEFAULT_PYTHON``: without ``--global`` it uses the per-user defaults, with ``--global`` the global"}
   ]},
-  {"doc": "docs/reference/environment-variables.rst", "type": "env_var", "key": "0c13c87a49330564", "lines": [
-   {"line": 8, "names": ["PIPX_HOME"], "quote": "With ``pipx environment --value VARIABLE`` (or ``-V``), pipx prints the value it computes for a variable that the full output lists under ``Derived values``: the read-only values below, and the settable paths and flags pipx resolves, such as ``PIPX_HOME`` and ``PIPX_BIN_DIR``."},
-   {"line": 10, "names": ["PIPX_BIN_DIR"], "quote": "as ``PIPX_HOME`` and ``PIPX_BIN_DIR``."},
+  {"doc": "docs/reference/environment-variables.rst", "type": "env_var", "key": "b526a775ea6dde2a", "lines": [
+   {"line": 9, "names": ["PIPX_BIN_DIR", "PIPX_HOME"], "quote": "settable paths and flags pipx resolves, such"},
    {"line": 14, "names": ["PIPX_DEFAULT_BACKEND", "PIPX_RESOLVED_BACKEND"], "quote": "- for ``PIPX_DEFAULT_BACKEND``, query ``PIPX_RESOLVED_BACKEND``, the backend new environments get;"},
    {"line": 16, "names": ["PIPX_BIN_DIR"], "quote": "``pipx environment --global --value PIPX_BIN_DIR`` (``--global`` does not exist on Windows)."},
-   {"line": 28, "names": ["PIPX_HOME"], "quote": "- - ``PIPX_HOME`` - Root directory for pipx virtual environments. Default: ``platformdirs.user_data_path(\"pipx\")`` — Linux"},
-   {"line": 31, "names": ["PIPX_BIN_DIR"], "quote": "- - ``PIPX_BIN_DIR`` - Directory for application entry-point symlinks. Default: ``~/.local/bin``."},
-   {"line": 33, "names": ["PIPX_MAN_DIR"], "quote": "- - ``PIPX_MAN_DIR`` - Directory for man page symlinks. Default: ``~/.local/share/man``."},
-   {"line": 35, "names": ["PIPX_COMPLETION_DIR"], "quote": "- - ``PIPX_COMPLETION_DIR`` - Directory for shell completion symlinks. Default: ``~/.local/share``."},
-   {"line": 37, "names": ["PIPX_GLOBAL_HOME"], "quote": "- - ``PIPX_GLOBAL_HOME`` - Root directory for global (``--global``) virtual environments. Default: ``/opt/pipx``."},
-   {"line": 39, "names": ["PIPX_GLOBAL_BIN_DIR"], "quote": "- - ``PIPX_GLOBAL_BIN_DIR`` - Entry-point directory for global installs. Default: ``/usr/local/bin``."},
-   {"line": 41, "names": ["PIPX_GLOBAL_MAN_DIR"], "quote": "- - ``PIPX_GLOBAL_MAN_DIR`` - Man page directory for global installs. Default: ``/usr/local/share/man``."},
-   {"line": 43, "names": ["PIPX_GLOBAL_COMPLETION_DIR"], "quote": "- - ``PIPX_GLOBAL_COMPLETION_DIR`` - Shell completion directory for global installs. Default: ``/usr/local/share``."},
-   {"line": 45, "names": ["PIPX_SHARED_LIBS"], "quote": "- - ``PIPX_SHARED_LIBS`` - Override the shared libraries directory. pipx ignores it with ``--global``. Default: ``$PIPX_HOME/shared``."},
-   {"line": 46, "names": ["PIPX_HOME"], "quote": "- Override the shared libraries directory. pipx ignores it with ``--global``. Default: ``$PIPX_HOME/shared``."},
-   {"line": 47, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "- - ``PIPX_DEFAULT_PYTHON`` - Python interpreter used when ``--python`` is not passed: a path, or a command name (``python3.12``) or version"},
-   {"line": 51, "names": ["PIPX_DEFAULT_BACKEND"], "quote": "- - ``PIPX_DEFAULT_BACKEND`` - Backend for new venvs, ``pip`` or ``uv``. Default: ``uv`` when `uv <https://docs.astral.sh/uv/>`_ 0.9.17 or"},
-   {"line": 54, "names": ["PIPX_COOLDOWN"], "quote": "- - ``PIPX_COOLDOWN`` - Default for ``--cooldown``: ignore index artifacts uploaded fewer than this many days ago, on ``install``,"},
-   {"line": 58, "names": ["PIPX_FETCH_PYTHON"], "quote": "- - ``PIPX_FETCH_PYTHON`` - When to fetch a standalone Python build: ``always``, ``missing``, or ``never``. Default: ``never``."},
-   {"line": 60, "names": ["PIPX_FETCH_MISSING_PYTHON"], "quote": "- - ``PIPX_FETCH_MISSING_PYTHON`` - Deprecated alias for ``PIPX_FETCH_PYTHON=missing``. Default: unset."},
-   {"line": 61, "names": ["PIPX_FETCH_PYTHON"], "quote": "- Deprecated alias for ``PIPX_FETCH_PYTHON=missing``. Default: unset."},
-   {"line": 62, "names": ["PIPX_DISABLE_SHARED_LIBS_AUTO_UPGRADE"], "quote": "- - ``PIPX_DISABLE_SHARED_LIBS_AUTO_UPGRADE`` - Set to a truthy value to skip automatic shared library upgrades. Default: unset."},
-   {"line": 64, "names": ["PIPX_USE_EMOJI"], "quote": "- - ``PIPX_USE_EMOJI`` - Set to ``1``, ``y``, ``yes``, ``t``, ``true``, or ``on`` (case-insensitive) to force emoji output; any other"},
-   {"line": 67, "names": ["PIPX_MAX_LOGS"], "quote": "- - ``PIPX_MAX_LOGS`` - Number of command logs to keep in the log directory, counting the current command's; `pip"},
-   {"line": 71, "names": ["PIPX_OUTPUT"], "quote": "- - ``PIPX_OUTPUT`` - Output format, ``human`` or ``json``; any other value falls back to ``human``. Default: ``human``."},
-   {"line": 76, "names": ["PIPX_USE_EMOJI", "USE_EMOJI"], "quote": "pipx falls back to ``USE_EMOJI`` (unprefixed) when ``PIPX_USE_EMOJI`` is unset."},
-   {"line": 89, "names": ["PIPX_HOME"], "quote": "``PIPX_HOME`` default: ``~/.local/pipx`` on any platform, and ``~\\pipx`` on Windows. pipx uses them only when present and when ``PIPX_HOME`` is unset."},
-   {"line": 92, "names": ["PIPX_DEFAULT_PYTHON", "PIPX_HOME"], "quote": "On Unix, a pipx installation that manages itself recovers ``PIPX_HOME`` and ``PIPX_DEFAULT_PYTHON`` from its own"},
-   {"line": 93, "names": ["PIPX_BIN_DIR"], "quote": "virtual environment when those variables are unset, and ``PIPX_BIN_DIR`` when pipx was launched through its exposed"},
-   {"line": 96, "names": ["PIPX_GLOBAL_HOME"], "quote": "A pipx installed with ``--global`` lives in the global home (``PIPX_GLOBAL_HOME``, ``/opt/pipx`` by default) and"},
-   {"line": 97, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "recovers only ``PIPX_DEFAULT_PYTHON``: without ``--global`` it uses the per-user defaults, with ``--global`` the global"},
-   {"line": 98, "names": ["PIPX_GLOBAL_HOME", "PIPX_HOME"], "quote": "ones. With a custom ``PIPX_GLOBAL_HOME``, every user who runs that pipx must set it; otherwise pipx treats the global home as their own ``PIPX_HOME``. pipx recovers"},
-   {"line": 100, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "``PIPX_DEFAULT_PYTHON`` only while the recorded interpreter still resolves to the one its environment runs on; it"},
-   {"line": 116, "names": ["PIPX_LOCAL_VENVS"], "quote": "- - ``PIPX_LOCAL_VENVS`` - Directory holding the per-package virtual environments (``$PIPX_HOME/venvs``)."},
-   {"line": 117, "names": ["PIPX_HOME"], "quote": "- Directory holding the per-package virtual environments (``$PIPX_HOME/venvs``)."},
-   {"line": 118, "names": ["PIPX_LOG_DIR"], "quote": "- - ``PIPX_LOG_DIR`` - Directory holding command logs."},
-   {"line": 120, "names": ["PIPX_TRASH_DIR"], "quote": "- - ``PIPX_TRASH_DIR`` - Staging directory for deletions on the same filesystem as the venvs."},
-   {"line": 122, "names": ["PIPX_VENV_CACHEDIR"], "quote": "- - ``PIPX_VENV_CACHEDIR`` - Cache directory for ``pipx run`` environments."},
-   {"line": 124, "names": ["PIPX_STANDALONE_PYTHON_CACHEDIR"], "quote": "- - ``PIPX_STANDALONE_PYTHON_CACHEDIR`` - Cache directory for downloaded standalone Python builds."},
-   {"line": 126, "names": ["PIPX_RESOLVED_BACKEND"], "quote": "- - ``PIPX_RESOLVED_BACKEND`` - Backend pipx resolved for new venvs (``pip`` or ``uv``)."},
-   {"line": 128, "names": ["PIPX_BACKEND_SOURCE"], "quote": "- - ``PIPX_BACKEND_SOURCE`` - Where the resolved backend came from: ``env``, ``auto-bundled``, ``auto-path``, or ``auto-pip``."},
-   {"line": 130, "names": ["PIPX_UV_BINARY"], "quote": "- - ``PIPX_UV_BINARY`` - Path to the ``uv`` binary pipx would use, or empty when it finds none."}
+   {"line": 28, "names": ["PIPX_HOME"], "quote": "- - ``PIPX_HOME``"},
+   {"line": 31, "names": ["PIPX_BIN_DIR"], "quote": "- - ``PIPX_BIN_DIR``"},
+   {"line": 33, "names": ["PIPX_MAN_DIR"], "quote": "- - ``PIPX_MAN_DIR``"},
+   {"line": 35, "names": ["PIPX_COMPLETION_DIR"], "quote": "- - ``PIPX_COMPLETION_DIR``"},
+   {"line": 37, "names": ["PIPX_GLOBAL_HOME"], "quote": "- - ``PIPX_GLOBAL_HOME``"},
+   {"line": 39, "names": ["PIPX_GLOBAL_BIN_DIR"], "quote": "- - ``PIPX_GLOBAL_BIN_DIR``"},
+   {"line": 41, "names": ["PIPX_GLOBAL_MAN_DIR"], "quote": "- - ``PIPX_GLOBAL_MAN_DIR``"},
+   {"line": 43, "names": ["PIPX_GLOBAL_COMPLETION_DIR"], "quote": "- - ``PIPX_GLOBAL_COMPLETION_DIR``"},
+   {"line": 45, "names": ["PIPX_SHARED_LIBS"], "quote": "- - ``PIPX_SHARED_LIBS``"},
+   {"line": 46, "names": ["PIPX_HOME"], "quote": "Default: ``$PIPX_HOME/shared``."},
+   {"line": 47, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "- - ``PIPX_DEFAULT_PYTHON``"},
+   {"line": 51, "names": ["PIPX_DEFAULT_BACKEND"], "quote": "- - ``PIPX_DEFAULT_BACKEND``"},
+   {"line": 54, "names": ["PIPX_COOLDOWN"], "quote": "- - ``PIPX_COOLDOWN``"},
+   {"line": 58, "names": ["PIPX_FETCH_PYTHON"], "quote": "- - ``PIPX_FETCH_PYTHON``"},
+   {"line": 60, "names": ["PIPX_FETCH_MISSING_PYTHON"], "quote": "- - ``PIPX_FETCH_MISSING_PYTHON``"},
+   {"line": 61, "names": ["PIPX_FETCH_PYTHON"], "quote": "Deprecated alias for ``PIPX_FETCH_PYTHON=missing``. Default: unset."},
+   {"line": 62, "names": ["PIPX_DISABLE_SHARED_LIBS_AUTO_UPGRADE"], "quote": "- - ``PIPX_DISABLE_SHARED_LIBS_AUTO_UPGRADE``"},
+   {"line": 64, "names": ["PIPX_USE_EMOJI"], "quote": "- - ``PIPX_USE_EMOJI``"},
+   {"line": 67, "names": ["PIPX_NO_ANIMATION"], "quote": "- - ``PIPX_NO_ANIMATION``"},
+   {"line": 70, "names": ["PIPX_MAX_LOGS"], "quote": "- - ``PIPX_MAX_LOGS``"},
+   {"line": 74, "names": ["PIPX_OUTPUT"], "quote": "- - ``PIPX_OUTPUT``"},
+   {"line": 79, "names": ["PIPX_USE_EMOJI", "USE_EMOJI"], "quote": "pipx falls back to ``USE_EMOJI`` (unprefixed) when ``PIPX_USE_EMOJI`` is unset."},
+   {"line": 93, "names": ["PIPX_HOME"], "quote": "and when ``PIPX_HOME`` is unset."},
+   {"line": 95, "names": ["PIPX_DEFAULT_PYTHON", "PIPX_HOME"], "quote": "On Unix, a pipx installation that manages itself recovers ``PIPX_HOME`` and ``PIPX_DEFAULT_PYTHON`` from its own"},
+   {"line": 96, "names": ["PIPX_BIN_DIR"], "quote": "virtual environment when those variables are unset, and ``PIPX_BIN_DIR`` when pipx was launched through its exposed"},
+   {"line": 99, "names": ["PIPX_GLOBAL_HOME"], "quote": "A pipx installed with ``--global`` lives in the global home (``PIPX_GLOBAL_HOME``, ``/opt/pipx`` by default) and"},
+   {"line": 100, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "recovers only ``PIPX_DEFAULT_PYTHON``: without ``--global`` it uses the per-user defaults, with ``--global`` the global"},
+   {"line": 101, "names": ["PIPX_GLOBAL_HOME"], "quote": "ones. With a custom ``PIPX_GLOBAL_HOME``, every user who runs that pipx must set it; otherwise pipx treats the global"},
+   {"line": 102, "names": ["PIPX_HOME"], "quote": "home as their own ``PIPX_HOME``. pipx recovers"},
+   {"line": 103, "names": ["PIPX_DEFAULT_PYTHON"], "quote": "``PIPX_DEFAULT_PYTHON`` only while the recorded interpreter still resolves to the one its environment runs on; it"},
+   {"line": 119, "names": ["PIPX_LOCAL_VENVS"], "quote": "- - ``PIPX_LOCAL_VENVS``"},
+   {"line": 120, "names": ["PIPX_HOME"], "quote": "Directory holding the per-package virtual environments (``$PIPX_HOME/venvs``)."},
+   {"line": 121, "names": ["PIPX_LOG_DIR"], "quote": "- - ``PIPX_LOG_DIR``"},
+   {"line": 123, "names": ["PIPX_TRASH_DIR"], "quote": "- - ``PIPX_TRASH_DIR``"},
+   {"line": 125, "names": ["PIPX_VENV_CACHEDIR"], "quote": "- - ``PIPX_VENV_CACHEDIR``"},
+   {"line": 127, "names": ["PIPX_STANDALONE_PYTHON_CACHEDIR"], "quote": "- - ``PIPX_STANDALONE_PYTHON_CACHEDIR``"},
+   {"line": 129, "names": ["PIPX_RESOLVED_BACKEND"], "quote": "- - ``PIPX_RESOLVED_BACKEND``"},
+   {"line": 131, "names": ["PIPX_BACKEND_SOURCE"], "quote": "- - ``PIPX_BACKEND_SOURCE``"},
+   {"line": 133, "names": ["PIPX_UV_BINARY"], "quote": "- - ``PIPX_UV_BINARY``"}
   ]},
   {"doc": "docs/reference/examples.rst", "type": "cli_command", "key": "815101aa5dc5731d", "lines": [
    {"line": 9, "names": ["install"], "quote": "install"},
