@@ -1,0 +1,35 @@
+# Modify this list if the packages pipx installs in 'tests' changes
+
+# Comments ignored after #
+# Space-separated values on same row.
+
+# spec  no-deps
+chardet
+black==22.8.0
+black==22.10.0
+flit-core==4.1.0        # build backend of the testdata projects
+# cloudtoken==2.1.0
+isort==5.6.4
+isort
+jaraco-clipboard==2.0.1
+zest-releaser==9.1.2
+kaggle==1.6.11
+nox==2022.1.7
+nox[tox_to_nox]==2023.4.22
+pbr==5.6.0
+pip==23.3.2
+pip==24.0
+pip==26.1.2
+pip==26.2.2
+pip
+pycowsay==0.0.0.2
+pygdbmi==0.10.0.0
+pylint==3.0.4
+requests==2.31.0
+setuptools-scm
+setuptools>=41.0
+shell-functools==0.3.0
+tox
+tox-ini-fmt==0.5.0
+weblate==4.3.1          True    # expected fail in tests
+wheel
